@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "138771747648",
+    "project_id": "apsco-157ca",
+    "storage_bucket": "apsco-157ca.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:138771747648:android:5be44593e81fb2105860a5",
+        "android_client_info": {
+          "package_name": "com.apscomobile.apsco"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "138771747648-6t9ucl4c4g93detja93r0vnt5kqhvedn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.apscomobile.apsco",
+            "certificate_hash": "b2f707d2ca1f693fef88f46d650d3cde40b419bf"
+          }
+        },
+        {
+          "client_id": "138771747648-nnr688b3cpga207usmn5docub5lvat89.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDqI4hk_URAlGN9UusKRIRAT_Ctd6dJIO4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "138771747648-0miaif1nmodkosrfkbb4h05n8fbqekmc.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

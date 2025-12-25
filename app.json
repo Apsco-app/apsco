@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "Apsco",
+    "slug": "Apsco",
+    "version": "1.0.0",
+    "scheme": "apsco",
+    "orientation": "portrait",
+    "icon": "./assets/Apsco.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "plugins": [
+      ["@react-native-google-signin/google-signin"]
+    ],
+    "updates": {
+      "url": "https://u.expo.dev/79331568-b349-4357-84fe-f67f62b2149b"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.apscomobile.apsco",
+      "googleServicesFile": "./google-services.json",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+  
+    "extra": {
+      "eas": {
+        "projectId": "ba056a91-c4df-455c-bf48-ddf65867f546"
+      }
+    }
+  }
+}
