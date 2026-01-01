@@ -63,8 +63,8 @@ const QuestionScreen = ({ navigation }) => {
   };
 
   const handleNext = () => {
-    // Navigate to Home and pass selected options
-    navigation.navigate('Choose', { selectedOptions });
+    // Navigate to Home
+    navigation.navigate('Home');
   };
 
   const isSelected = (optionId) => selectedOptions.includes(optionId);

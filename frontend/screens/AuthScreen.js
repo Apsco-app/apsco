@@ -26,7 +26,15 @@ import {
   GoogleAuthProvider
 } from 'firebase/auth'; 
 
+// ✅ FIX 1: Only ONE import statement (Includes statusCodes)
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
+
+// ✅ FIX 2: Configuration is OUTSIDE the component (Global Scope)
+// This runs once when the file loads, preventing memory leaks and loops.
+GoogleSignin.configure({
+  webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+  offlineAccess: true,
+});
 
 // --- Brand Constants ---
 const APSCO_BLUE = '#1E88E5'; 
@@ -153,10 +161,8 @@ export default function AuthScreen({ navigation }) {
   const slideAnim = useRef(new Animated.Value(20)).current;
 
   useEffect(() => {
-    GoogleSignin.configure({
-      webClientId: process.env.EXPO_PUBLIC_GOOGLE_EXPO_CLIENT_ID, 
-      offlineAccess: true,
-    });
+    // ✅ FIX 3: Removed GoogleSignin.configure() from here.
+    // It is already handled globally at the top of the file.
 
     Animated.parallel([
       Animated.timing(fadeAnim, { toValue: 1, duration: 800, useNativeDriver: true }),
@@ -202,7 +208,7 @@ export default function AuthScreen({ navigation }) {
       await signInWithCredential(auth, credential);
       await syncUserToBackend();
       setIsGoogleLoading(false);
-      navigation.navigate('Choose'); 
+      navigation.navigate('Home'); 
     } catch (error) {
       setIsGoogleLoading(false);
       if (error.code !== statusCodes.SIGN_IN_CANCELLED) {
@@ -220,11 +226,11 @@ export default function AuthScreen({ navigation }) {
         setIsLoading(false); 
       } else {
         await signInWithEmailAndPassword(auth, email, password);
-    await syncUserToBackend(); 
-    setIsLoading(false);
+        await syncUserToBackend(); 
+        setIsLoading(false);
     
-    // Returning users go straight to the choice portal
-    navigation.navigate('Choose');
+        // Returning users go straight to the home screen
+        navigation.navigate('Home');
       }
     } catch (error) {
       setIsLoading(false);
@@ -249,13 +255,8 @@ export default function AuthScreen({ navigation }) {
     if (!isPasswordValid) {
       return Alert.alert('Weak Password', 'Please satisfy all password requirements shown in the list.');
     }
-    const userCredential = await createUserWithEmailAndPassword(auth, signUpEmail, signUpPassword);
-    await updateProfile(userCredential.user, { displayName: fullName });
-    await syncUserToBackend(); 
-    setIsLoading(false);
     
-    // NEW users go to the QuestionScreen to set up their profile/role
-    navigation.navigate('QuestionScreen');
+    // Logic updated to prevent double creation
     try {
       setIsLoading(true);
       if (isSignUpPhoneNumber) {
@@ -270,13 +271,14 @@ export default function AuthScreen({ navigation }) {
         await syncUserToBackend(); 
         
         setIsLoading(false);
-        navigation.navigate('Choose');
+        // NEW users go to the QuestionScreen to set up their profile/role
+        navigation.navigate('QuestionScreen');
       }
     } catch (error) {
       setIsLoading(false);
       Alert.alert('Sign up failed', error.message);
     }
-};
+  };
 
   return (
     <SafeAreaView style={styles.container}>

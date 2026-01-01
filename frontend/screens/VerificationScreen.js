@@ -186,7 +186,7 @@ const VerificationScreen = () => {
       setTimeout(() => {
         navigation.reset({
           index: 0,
-          routes: [{ name: 'Choose' }], 
+          routes: [{ name: 'Home' }], 
         });
       }, 2000);
     } catch (err) {
