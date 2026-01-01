@@ -6,7 +6,7 @@ import { HomeScreen } from './Home/index';
 import { StatusScreen } from './Status/index';
 import {SettingsScreen} from './Settings/index';
 import {PayFeesScreen} from './PayFees/index';
-import { NewsScreen } from './News/index';
+
 
 
 // Placeholder Screens
@@ -78,16 +78,7 @@ const Bottom = () => {
           tabBarButton: (props) => <TabButton {...props} />
         }} 
       />
-      <Tab.Screen 
-        name="News" 
-        component={NewsScreen}
-        options={{
-          tabBarIcon: ({ focused }) => (
-            <Ionicons name={focused ? "newspaper" : "newspaper-outline"} size={26} color={focused ? "#1E88E5" : "#9E9E9E"} />
-          ),
-          tabBarButton: (props) => <TabButton {...props} />
-        }} 
-      />
+      
       <Tab.Screen 
         name="PayFees" 
         component={PayFeesScreen}

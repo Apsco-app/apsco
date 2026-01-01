@@ -17,58 +17,13 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { auth } from '../src/config/firebase'; 
-import { 
-  signInWithEmailAndPassword, 
-  createUserWithEmailAndPassword, 
-  updateProfile,
-  signInWithCredential,
-  GoogleAuthProvider
-} from 'firebase/auth'; 
-
-// ✅ FIX 1: Only ONE import statement (Includes statusCodes)
+import { supabase } from '../src/config/supabase';
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
-
-// ✅ FIX 2: Configuration is OUTSIDE the component (Global Scope)
-// This runs once when the file loads, preventing memory leaks and loops.
-GoogleSignin.configure({
-  webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-  offlineAccess: true,
-});
 
 // --- Brand Constants ---
 const APSCO_BLUE = '#1E88E5'; 
 const APSCO_DARK_BLUE = '#1565C0'; 
 const APSCO_SOFT_BLUE = '#F1F8FE';
-
-const syncUserToBackend = async () => {
-  try {
-    const user = auth.currentUser;
-    if (!user) return;
-
-    const token = await user.getIdToken();
-
-    // Use AbortController to stop the 5-minute wait
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second limit
-
-    // Replace 192.168.x.x with your IPv4 from ipconfig
-    const url = "http://192.168.177.2:8000/auth/sync-user";
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      signal: controller.signal
-    });
-    
-    clearTimeout(timeoutId);
-    console.log("Sync Status:", response.status);
-  } catch (e) {
-    console.log("Supabase sync failed (Connection Error):", e.message);
-  }
-};
 
 // --- Reusable Components ---
 const InputField = ({
@@ -110,8 +65,6 @@ const InputField = ({
     </View>
   </View>
 );
-const isValidEmail = (email) =>
-  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
 const SocialButton = ({ platform, logo, onPress, loading }) => (
   <TouchableOpacity 
@@ -140,7 +93,6 @@ export default function AuthScreen({ navigation }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [isPhoneNumber, setIsPhoneNumber] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
   // Sign up states
@@ -148,7 +100,6 @@ export default function AuthScreen({ navigation }) {
   const [signUpEmail, setSignUpEmail] = useState('');
   const [signUpPassword, setSignUpPassword] = useState('');
   const [showSignUpPassword, setShowSignUpPassword] = useState(false);
-  const [isSignUpPhoneNumber, setIsSignUpPhoneNumber] = useState(false);
 
   const [passwordValidation, setPasswordValidation] = useState({
     minLength: false,
@@ -161,8 +112,10 @@ export default function AuthScreen({ navigation }) {
   const slideAnim = useRef(new Animated.Value(20)).current;
 
   useEffect(() => {
-    // ✅ FIX 3: Removed GoogleSignin.configure() from here.
-    // It is already handled globally at the top of the file.
+    GoogleSignin.configure({
+      webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+      offlineAccess: true,
+    });
 
     Animated.parallel([
       Animated.timing(fadeAnim, { toValue: 1, duration: 800, useNativeDriver: true }),
@@ -170,15 +123,6 @@ export default function AuthScreen({ navigation }) {
     ]).start();
   }, []);
 
-  useEffect(() => {
-    setIsPhoneNumber(/^[\d\s\-\+\(\)]+$/.test(email) || email.startsWith('+'));
-  }, [email]);
-
-  useEffect(() => {
-    setIsSignUpPhoneNumber(/^[\d\s\-\+\(\)]+$/.test(signUpEmail) || signUpEmail.startsWith('+'));
-  }, [signUpEmail]);
-
-  // Logic: Removed Special Characters
   useEffect(() => {
     setPasswordValidation({
       minLength: signUpPassword.length >= 8,
@@ -201,14 +145,21 @@ export default function AuthScreen({ navigation }) {
     try {
       setIsGoogleLoading(true); 
       await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
-      await GoogleSignin.signOut(); 
-      const response = await GoogleSignin.signIn();
-      const idToken = response.data.idToken;
-      const credential = GoogleAuthProvider.credential(idToken);
-      await signInWithCredential(auth, credential);
-      await syncUserToBackend();
-      setIsGoogleLoading(false);
-      navigation.navigate('Home'); 
+      const { idToken } = await GoogleSignin.signIn();
+      
+      if (idToken) {
+        const { data, error } = await supabase.auth.signInWithIdToken({
+          provider: 'google',
+          token: idToken,
+        });
+
+        if (error) {
+          throw error;
+        }
+        
+        setIsGoogleLoading(false);
+        navigation.navigate('Home');
+      }
     } catch (error) {
       setIsGoogleLoading(false);
       if (error.code !== statusCodes.SIGN_IN_CANCELLED) {
@@ -219,19 +170,18 @@ export default function AuthScreen({ navigation }) {
 
   const handleSignIn = async () => {
     try {
-      if (!email) return Alert.alert('Error', 'Please enter email or phone number');
+      if (!email) return Alert.alert('Error', 'Please enter email');
       setIsLoading(true);
-      if (isPhoneNumber) {
-        navigation.navigate('Verification', { contact: email });
-        setIsLoading(false); 
-      } else {
-        await signInWithEmailAndPassword(auth, email, password);
-        await syncUserToBackend(); 
-        setIsLoading(false);
-    
-        // Returning users go straight to the home screen
-        navigation.navigate('Home');
-      }
+
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email,
+        password: password,
+      });
+
+      if (error) throw error;
+      
+      setIsLoading(false);
+      navigation.navigate('Home');
     } catch (error) {
       setIsLoading(false);
       Alert.alert('Sign in failed', error.message);
@@ -239,41 +189,40 @@ export default function AuthScreen({ navigation }) {
   };
 
   const handleSignUp = async () => {
-    // 1. Basic Field Check
     if (!fullName || !signUpEmail || !signUpPassword) {
       return Alert.alert('Error', 'Please fill in all fields');
     }
 
-    // 2. Email Validation (Regex)
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(signUpEmail)) {
-      return Alert.alert('Invalid Email', 'Please enter a valid email address (e.g. name@mail.com)');
+      return Alert.alert('Invalid Email', 'Please enter a valid email address');
     }
 
-    // 3. Password Requirement Check
     const isPasswordValid = Object.values(passwordValidation).every(val => val === true);
     if (!isPasswordValid) {
-      return Alert.alert('Weak Password', 'Please satisfy all password requirements shown in the list.');
+      return Alert.alert('Weak Password', 'Please satisfy all password requirements');
     }
     
-    // Logic updated to prevent double creation
     try {
       setIsLoading(true);
-      if (isSignUpPhoneNumber) {
-        navigation.navigate('Verification', { contact: signUpEmail });
-        setIsLoading(false);
-      } else {
-        // Create user in Firebase
-        const userCredential = await createUserWithEmailAndPassword(auth, signUpEmail, signUpPassword);
-        await updateProfile(userCredential.user, { displayName: fullName });
-        
-        // SYNC TO SUPABASE (The Bridge)
-        await syncUserToBackend(); 
-        
-        setIsLoading(false);
-        // NEW users go to the QuestionScreen to set up their profile/role
+      const { data, error } = await supabase.auth.signUp({
+        email: signUpEmail,
+        password: signUpPassword,
+        options: {
+          data: {
+            full_name: fullName,
+          }
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.user) {
+        Alert.alert('Success', 'Please check your email for a confirmation link.');
         navigation.navigate('QuestionScreen');
       }
+      
+      setIsLoading(false);
     } catch (error) {
       setIsLoading(false);
       Alert.alert('Sign up failed', error.message);
@@ -306,14 +255,12 @@ export default function AuthScreen({ navigation }) {
           <View style={styles.card}>
             {activeTab === 'signin' ? (
               <>
-                <InputField label="Email or Phone Number" value={email} onChangeText={setEmail} placeholder="e.g. 07xx xxxxxx" icon={isPhoneNumber ? 'call' : 'mail'} />
-                {!isPhoneNumber && (
-                  <InputField label="Password" value={password} onChangeText={setPassword} placeholder="Your password" icon="lock-closed" secureTextEntry={!showPassword} showToggle onTogglePress={() => setShowPassword(!showPassword)} />
-                )}
+                <InputField label="Email" value={email} onChangeText={setEmail} placeholder="e.g. your@email.com" icon={'mail'} />
+                <InputField label="Password" value={password} onChangeText={setPassword} placeholder="Your password" icon="lock-closed" secureTextEntry={!showPassword} showToggle onTogglePress={() => setShowPassword(!showPassword)} />
                 <TouchableOpacity style={styles.primaryButton} onPress={handleSignIn} disabled={isLoading}>
                   <LinearGradient colors={[APSCO_BLUE, APSCO_DARK_BLUE]} style={styles.buttonGradient}>
                     {isLoading ? <ActivityIndicator color="#FFF" /> : (
-                      <Text style={styles.primaryButtonText}>{isPhoneNumber ? 'Send Code' : 'Sign In'}</Text>
+                      <Text style={styles.primaryButtonText}>Sign In</Text>
                     )}
                   </LinearGradient>
                 </TouchableOpacity>
@@ -321,35 +268,29 @@ export default function AuthScreen({ navigation }) {
             ) : (
               <>
                 <InputField label="Full Name" value={fullName} onChangeText={setFullName} placeholder="Enter your name" icon="person" />
-                <InputField label="Email or Phone" value={signUpEmail} onChangeText={setSignUpEmail} placeholder="Enter email or phone" icon={isSignUpPhoneNumber ? 'call' : 'mail'} />
+                <InputField label="Email" value={signUpEmail} onChangeText={setSignUpEmail} placeholder="Enter email" icon={'mail'} />
                 
-                {!isSignUpPhoneNumber && (
-                  <>
-                    <InputField label="Password" value={signUpPassword} onChangeText={setSignUpPassword} placeholder="Create password" icon="lock-closed" secureTextEntry={!showSignUpPassword} showToggle onTogglePress={() => setShowSignUpPassword(!showSignUpPassword)} />
-                    
-                    {/* ✅ HORIZONTAL STRENGTH METER */}
-                    <View style={styles.strengthMeterContainer}>
-                      <View style={styles.strengthBarBackground}>
-                        <View style={[styles.strengthBarFill, { width: passwordStrength.width, backgroundColor: passwordStrength.color }]} />
-                      </View>
-                      <Text style={[styles.strengthLabel, { color: passwordStrength.color }]}>{passwordStrength.label}</Text>
-                    </View>
+                <InputField label="Password" value={signUpPassword} onChangeText={setSignUpPassword} placeholder="Create password" icon="lock-closed" secureTextEntry={!showSignUpPassword} showToggle onTogglePress={() => setShowSignUpPassword(!showSignUpPassword)} />
+                
+                <View style={styles.strengthMeterContainer}>
+                  <View style={styles.strengthBarBackground}>
+                    <View style={[styles.strengthBarFill, { width: passwordStrength.width, backgroundColor: passwordStrength.color }]} />
+                  </View>
+                  <Text style={[styles.strengthLabel, { color: passwordStrength.color }]}>{passwordStrength.label}</Text>
+                </View>
 
-                    {/* ✅ VERTICAL REQUIREMENTS LIST */}
-                    <View style={styles.verticalRequirementsList}>
-                      {Object.entries(passwordValidation).map(([key, valid]) => (
-                        <View key={key} style={styles.requirementRow}>
-                          <Ionicons name={valid ? "checkmark-circle" : "ellipse-outline"} size={16} color={valid ? "#00C853" : "#B0B0B0"} />
-                          <Text style={[styles.requirementText, valid && styles.requirementMet]}>
-                            {key === 'minLength' ? 'At least 8 characters' : 
-                             key === 'hasUpperCase' ? 'Contains Upper Case' :
-                             key === 'hasLowerCase' ? 'Contains Lower Case' : 'Contains a Number'}
-                          </Text>
-                        </View>
-                      ))}
+                <View style={styles.verticalRequirementsList}>
+                  {Object.entries(passwordValidation).map(([key, valid]) => (
+                    <View key={key} style={styles.requirementRow}>
+                      <Ionicons name={valid ? "checkmark-circle" : "ellipse-outline"} size={16} color={valid ? "#00C853" : "#B0B0B0"} />
+                      <Text style={[styles.requirementText, valid && styles.requirementMet]}>
+                        {key === 'minLength' ? 'At least 8 characters' : 
+                         key === 'hasUpperCase' ? 'Contains Upper Case' :
+                         key === 'hasLowerCase' ? 'Contains Lower Case' : 'Contains a Number'}
+                      </Text>
                     </View>
-                  </>
-                )}
+                  ))}
+                </View>
 
                 <TouchableOpacity style={styles.primaryButton} onPress={handleSignUp} disabled={isLoading}>
                   <LinearGradient colors={[APSCO_BLUE, APSCO_DARK_BLUE]} style={styles.buttonGradient}>

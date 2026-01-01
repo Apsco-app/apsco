@@ -11,7 +11,6 @@ import { ApplicationsStatus, FeesAndPayments, StatusModal, StatusScreen } from '
 import { ApplyIntroScreen, SelectClassOrCourse, DocumentUploadScreen, ReviewAndSubmitScreen } from '../Home/ApplyFlow'; // ApplyFlow screens exported from Home
 import { SettingsScreen, AccountSettings, LegalSupport, PreferenceSettings, SecuritySettings} from '../Settings/index';
 import { PayFeesScreen, PaymentStatusModal} from '../PayFees/index';
-import {NewsScreen, MangaViewer, NewsCard, NewsDetailScreen} from '../News/index';
 import {ProfileScreen, PreferencesScreen, ProfileComponents, SecurityScreen, EditProfileScreen} from '../Profile/index';
 import { ChatButton } from '../ChatButton';
 
@@ -56,12 +55,7 @@ export default function AppNavigator() {
           <Stack.Screen name="PayFeesScreen" component={PayFeesScreen} /> 
           <Stack.Screen name="PaymentStatusModal" component={PaymentStatusModal} />
 
-          {/* News Screens */}
-          <Stack.Screen name="NewsScreen" component={NewsScreen} />
-          <Stack.Screen name="NewsDetailScreen" component={NewsDetailScreen} />
-          <Stack.Screen name="MangaViewer" component={MangaViewer} />
-          <Stack.Screen name="NewsCard" component={NewsCard} />
-
+         
           {/* Profile Screens */}
           <Stack.Screen name="ProfileScreen" component={ProfileScreen} />
           <Stack.Screen name="EditProfile" component={EditProfileScreen} />
