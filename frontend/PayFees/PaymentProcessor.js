@@ -1,4 +1,4 @@
-import { auth } from '../src/config/firebase';
+import { auth } from '../firebaseConfig';
 
 class PaymentProcessor {
   /**

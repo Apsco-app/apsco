@@ -2,16 +2,28 @@ import { StyleSheet, Dimensions } from 'react-native';
 
 const { width } = Dimensions.get('window');
 
+// --- 1. ENHANCED COLOR PALETTE ---
 export const COLORS = {
-  primary: '#1E88E5',
-  background: '#F8F9FE', // Modern Off-white
-  card: '#FFFFFF',
-  textDark: '#172B4D',
-  textGrey: '#7A869A',
-  success: '#36B37E',
-  error: '#FF5630',
-  warning: '#FFAB00',
-  border: '#EBECF0',
+  primary: '#1E88E5', // Blue
+  secondary: '#FFAB00', // Warning/Highlight (Yellow)
+  background: '#F8F9FE', // Modern Off-white for screen background
+  card: '#FFFFFF', // Pure White for cards
+  textDark: '#172B4D', // Dark Blue/Black for primary text
+  textGrey: '#7A869A', // Muted Grey for secondary details
+  success: '#36B37E', // Green for success
+  error: '#FF5630', // Red for errors/closed
+  warning: '#FFAB00', // Yellow/Orange
+  border: '#EBECF0', // Light grey for borders
+};
+
+// --- 2. UNIVERSAL SHADOW MIXIN ---
+const SHADOW = {
+  // Softer, deeper shadow for better "floating" effect
+  shadowColor: COLORS.textDark,
+  shadowOffset: { width: 0, height: 6 },
+  shadowOpacity: 0.1, 
+  shadowRadius: 12,
+  elevation: 8, // Higher elevation for Android
 };
 
 export default StyleSheet.create({
@@ -24,87 +36,87 @@ export default StyleSheet.create({
     paddingTop: 8,
     paddingHorizontal: 0,
   },
-  // Typography
+  
+  // --- 3. ENHANCED TYPOGRAPHY & SPACING ---
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    marginTop: 20,
-    marginBottom: 10,
+    marginTop: 30, // Increased vertical space
+    marginBottom: 12,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 24, // Larger, more impactful title
+    fontWeight: '800', // Heavier weight
     color: COLORS.textDark,
   },
   linkText: {
     color: COLORS.primary,
-    fontWeight: '600',
+    fontWeight: '700', // Stronger link text
     fontSize: 14,
   },
-  // Search
+  
+  // --- 4. SEARCH BAR IMPROVEMENTS ---
   searchContainer: {
     paddingHorizontal: 20,
     marginTop: 16,
+    marginBottom: 10, // Added space below search
   },
   searchBar: {
     flexDirection: 'row',
-    backgroundColor: '#FFF',
+    backgroundColor: COLORS.card, // Pure white background
     paddingHorizontal: 16,
-    height: 52,
+    height: 56, // Slightly taller for better touch target
     borderRadius: 16,
     alignItems: 'center',
-    // Soft Shadow
-    shadowColor: '#32325D',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 3,
+    ...SHADOW, // Apply defined shadow
   },
   input: {
     flex: 1,
     marginLeft: 12,
-    fontSize: 15,
+    fontSize: 16, // Slightly larger input text
     color: COLORS.textDark,
   },
   filterBtn: {
-    padding: 8,
-    backgroundColor: '#F4F5F7',
-    borderRadius: 10,
+    padding: 10,
+    backgroundColor: COLORS.background, // Use light background for filter button
+    borderRadius: 12, // Matching search bar radius
     marginLeft: 8,
   },
+  
   // Layouts
   horizontalList: {
     paddingLeft: 20,
-    paddingRight: 20,
+    paddingRight: 10,
     paddingTop: 8,
   },
-  // Modal
+  
+  // --- MODAL (No major changes needed yet) ---
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(0,0,0,0.6)',
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: '#FFF',
+    backgroundColor: COLORS.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 24,
-    minHeight: 400,
+    minHeight: 450,
   },
   modalTitle: {
-    fontSize: 20,
+    fontSize: 22, // Slightly larger modal title
     fontWeight: 'bold',
     marginBottom: 20,
     color: COLORS.textDark,
   },
   filterLabel: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700', // Heavier label
     marginTop: 16,
     marginBottom: 8,
-    color: COLORS.textGrey,
+    color: COLORS.textDark, // Darker color for importance
   },
   chipContainer: {
     flexDirection: 'row',
@@ -114,7 +126,7 @@ export default StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: '#F4F5F7',
+    backgroundColor: COLORS.border,
     marginRight: 8,
     marginBottom: 8,
   },
@@ -123,42 +135,21 @@ export default StyleSheet.create({
   },
   chipText: {
     color: COLORS.textDark,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   chipTextActive: {
-    color: '#FFF',
+    color: COLORS.card,
   },
-  // Add to Home1/HomeStyles.js
 
-  // Slideshow
+  // --- SLIDESHOW IMPROVEMENTS ---
   slideshowCard: {
     width: width - 40,
     marginHorizontal: 20,
-    height: 180,
-    borderRadius: 20,
+    height: 190, // Slightly taller
+    borderRadius: 20, // Increased radius
     overflow: 'hidden',
-    elevation: 5,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
+    ...SHADOW, // Apply shadow for depth
   },
-
-  // Card footer / CTA
-  cardFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  applyBtn: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    elevation: 2,
-  },
-  applyBtnText: { color: '#FFF', fontWeight: '700' },
   slideshowImage: {
     width: '100%',
     height: '100%',
@@ -171,22 +162,22 @@ export default StyleSheet.create({
     left: 0,
     right: 0,
     padding: 20,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: 'rgba(0,0,0,0.5)', // Slightly more opaque overlay
   },
   slideshowBadge: {
-    color: '#FFD700',
-    fontSize: 10,
+    color: COLORS.secondary, // Use a highlight color
+    fontSize: 11,
     fontWeight: '900',
     marginBottom: 5,
   },
   slideshowTitle: {
-    color: '#FFF',
-    fontSize: 18,
+    color: COLORS.card,
+    fontSize: 20, // Larger title
     fontWeight: 'bold',
   },
   slideshowSub: {
-    color: '#E0E0E0',
-    fontSize: 13,
+    color: COLORS.border,
+    fontSize: 14,
   },
   dotContainer: {
     flexDirection: 'row',
@@ -195,19 +186,22 @@ export default StyleSheet.create({
   },
   dot: {
     height: 8,
+    width: 8, // Initial width
     borderRadius: 4,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.textGrey, // Muted default dot
     marginHorizontal: 4,
   },
+  // We rely on animated width/color in HomeScreen for the active dot
 
-  // Video Spotlight
+  // --- VIDEO SPOTLIGHT IMPROVEMENTS ---
   videoCard: {
     marginHorizontal: 20,
-    height: 200,
+    height: 220, // Taller card
     borderRadius: 20,
     backgroundColor: '#000',
     overflow: 'hidden',
-    marginTop: 10,
+    marginTop: 15,
+    ...SHADOW, // Apply shadow
   },
   videoThumbnail: {
     flex: 1,
@@ -216,14 +210,14 @@ export default StyleSheet.create({
     alignItems: 'center',
   },
   playButton: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: 'rgba(30, 136, 229, 0.8)',
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: 'rgba(30, 136, 229, 0.9)', // More opaque background
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: '#FFF',
+    borderWidth: 3,
+    borderColor: COLORS.card,
   },
   videoOverlay: {
     position: 'absolute',
@@ -233,14 +227,15 @@ export default StyleSheet.create({
     padding: 15,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(0,0,0,0.6)', // More opaque overlay
   },
   videoText: {
-    color: '#FFF',
-    fontWeight: '600',
+    color: COLORS.card,
+    fontWeight: '700',
+    fontSize: 14,
   },
   videoDuration: {
-    color: '#FFF',
+    color: COLORS.card,
     fontSize: 12,
     opacity: 0.8,
   },

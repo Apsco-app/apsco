@@ -31,7 +31,7 @@ export default function AppNavigator() {
             options={{ gestureEnabled: false }} // Prevents swiping back to Welcome
           />
           <Stack.Screen name="Verification" component={VerificationScreen} />
-          <Stack.Screen name="Question" component={QuestionScreen} />
+          <Stack.Screen name="QuestionScreen" component={QuestionScreen} />
           <Stack.Screen name="Home" component={Bottom} />
           {/* Apply flow screens registered at root so nested navigation works */}
           <Stack.Screen name="ApplyIntroScreen" component={ApplyIntroScreen} />

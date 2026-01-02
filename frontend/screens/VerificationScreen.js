@@ -11,9 +11,7 @@ import {
   Alert,
   Keyboard,
 } from 'react-native';
-import { auth } from '../src/config/firebase';
-import { signInWithPhoneNumber } from 'firebase/auth'; 
-// REMOVED: expo-firebase-recaptcha import to fix bundling error
+import { supabase } from '../src/config/supabase';
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Animated, {
@@ -52,15 +50,8 @@ const VerificationScreen = () => {
   const [error, setError] = useState('');
   const [resendTimer, setResendTimer] = useState(60);
   const [canResend, setCanResend] = useState(false);
-  const [confirmationResult, setConfirmationResult] = useState(null); 
 
   const inputRefs = useRef([]);
-  
-  // FIX: Using a simple object that Firebase Auth understands for native verification
-  const recaptchaVerifier = useRef({
-    type: 'recaptcha',
-    verify: async () => 'native-token', 
-  });
 
   // --- ANIMATIONS (PRESERVED) ---
   const shakeAnimation = useSharedValue(0);
@@ -91,15 +82,16 @@ const VerificationScreen = () => {
     return () => clearInterval(interval);
   }, [resendTimer]);
 
-  // --- REAL FIREBASE SEND LOGIC (PRESERVED & FIXED) ---
   const sendOTP = async () => {
     if (!contact) return Alert.alert("Error", "No contact found.");
     setIsLoading(true);
     try {
       setError('');
-      // We pass the ref.current here; Firebase handles the rest natively in dev builds
-      const confirmation = await signInWithPhoneNumber(auth, contact, recaptchaVerifier.current);
-      setConfirmationResult(confirmation);
+      const { error } = await supabase.auth.signInWithOtp({
+        phone: contact,
+      });
+      if (error) throw error;
+      Alert.alert('Success', 'Verification code has been sent!');
       setResendTimer(60);
       setCanResend(false);
     } catch (err) {
@@ -158,7 +150,6 @@ const VerificationScreen = () => {
     }, 200);
   };
 
-  // --- REAL VERIFICATION LOGIC (PRESERVED) ---
   const handleVerify = async () => {
     const enteredCode = code.join('');
     if (enteredCode.length !== 6) {
@@ -174,9 +165,12 @@ const VerificationScreen = () => {
     startLoadingAnimation();
 
     try {
-      if (!confirmationResult) throw new Error("No session found. Resend code.");
-      
-      await confirmationResult.confirm(enteredCode);
+      const { data, error } = await supabase.auth.verifyOtp({
+        phone: contact,
+        token: enteredCode,
+        type: 'sms'
+      });
+      if (error) throw error;
 
       setIsLoading(false);
       setIsSuccess(true);
@@ -213,7 +207,6 @@ const VerificationScreen = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* REMOVED: FirebaseRecaptchaVerifierModal component to fix bundle error */}
       <StatusBar barStyle="dark-content" />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.keyboardView}>
         <View style={styles.header}>
