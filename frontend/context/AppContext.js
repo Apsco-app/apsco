@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { supabase } from '../src/config/supabase'; // Adjust this path to your supabase client
+import { isSupabaseConfigured, supabase } from '../src/config/supabase'; // Adjust this path to your supabase client
 
 const AppContext = createContext();
 
@@ -10,6 +10,10 @@ export const AppProvider = ({ children }) => {
   const [language, setLanguage] = useState('English'); // Default
 
   useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setLoading(false);
+      return undefined;
+    }
     // Listen for Auth changes (Login/Logout)
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (session?.user) {
@@ -24,6 +28,7 @@ export const AppProvider = ({ children }) => {
   }, []);
 
   const fetchProfile = async (userId) => {
+    if (!isSupabaseConfigured) return;
     const { data, error } = await supabase
       .from('profiles')
       .select('*, schools(name)') // Joins with your schools table
