@@ -173,67 +173,18 @@ const PreferenceSettings = () => {
           />
 
           <NotificationToggle
-            icon="📢"
-            title="School Announcements"
-            subtitle="Important news from your school"
-            value={localNotifications.announcements}
-            onToggle={(val) => handleNotificationToggle('announcements', val)}
-          />
-
-          <NotificationToggle
             icon="⏰"
             title="Payment Reminders"
             subtitle="Upcoming deadlines and due dates"
             value={localNotifications.reminders}
             onToggle={(val) => handleNotificationToggle('reminders', val)}
           />
-
-          <NotificationToggle
-            icon="🎯"
-            title="Marketing & Promotions"
-            subtitle="Special offers and new features"
-            value={localNotifications.marketing}
-            onToggle={(val) => handleNotificationToggle('marketing', val)}
-          />
         </View>
 
         {/* Data & Storage */}
         <View style={[styles.card, { backgroundColor: theme.card }]}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>Data & Storage</Text>
-          
-          <TouchableOpacity
-            style={[styles.dataButton, { borderColor: theme.border }]}
-            onPress={() => {
-              Alert.alert(
-                'Clear Cache',
-                'This will clear temporary files and free up storage space. Your account data will remain safe.',
-                [
-                  { text: 'Cancel', style: 'cancel' },
-                  {
-                    text: 'Clear',
-                    style: 'destructive',
-                    onPress: () => {
-                      Alert.alert('Success', 'Cache cleared successfully.', [{ text: 'OK' }]);
-                    },
-                  },
-                ]
-              );
-            }}
-            activeOpacity={0.7}
-          >
-            <View style={styles.dataContent}>
-              <Text style={styles.dataIcon}>🗑️</Text>
-              <View>
-                <Text style={[styles.dataTitle, { color: theme.text }]}>Clear Cache</Text>
-                <Text style={[styles.dataSubtitle, { color: theme.subtext }]}>
-                  Free up storage space
-                </Text>
-              </View>
-            </View>
-            <Text style={[styles.dataArrow, { color: theme.subtext }]}>›</Text>
-          </TouchableOpacity>
         </View>
-
         <View style={styles.bottomPadding} />
       </ScrollView>
     </View>

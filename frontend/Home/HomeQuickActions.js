@@ -1,14 +1,19 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import HomeCard from './HomeCard';
+import { useApp } from '../context/AppContext';
+import { translations } from '../constants/Translations';
 
 const HomeQuickActions = ({ onNavigate }) => {
+  const { language } = useApp();
+  const t = translations[language] || translations.English;
+
   const actions = [
     // Ensure these routes match your React Navigation setup
-    { id: 1, title: 'Apply Now', icon: 'school', route: 'ApplyIntro' },
-    { id: 2, title: 'Browse Schools', icon: 'search', route: 'Search' },
-    { id: 3, title: 'Pay Fees', icon: 'card', route: 'PayFees' }, // Route to the Payments flow
-    { id: 4, title: 'Track Status', icon: 'analytics', route: 'Status' }, // Route to Application Status
+    { id: 1, title: t.apply_now, icon: 'school', route: 'ApplyIntro' },
+    { id: 2, title: t.browse_schools, icon: 'search', route: 'Search' },
+    { id: 3, title: t.pay_fees, icon: 'card', route: 'PayFees' }, // Route to the Payments flow
+    { id: 4, title: t.track_status, icon: 'analytics', route: 'Status' }, // Route to Application Status
   ];
 
   return (

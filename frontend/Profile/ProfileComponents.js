@@ -4,7 +4,9 @@ import { View, Text, StyleSheet, TouchableOpacity, TextInput } from 'react-nativ
 import { Ionicons } from '@expo/vector-icons';
 
 export const ProfileCard = ({ children, style }) => {
-  return <View style={[styles.card, style]}>{children}</View>;
+  // Defensive: if children is a raw string, wrap in <Text> to avoid RN errors
+  const content = typeof children === 'string' ? <Text>{children}</Text> : children;
+  return <View style={[styles.card, style]}>{content}</View>;
 };
 
 export const MenuItem = ({ label, icon, onPress, showDivider, textColor, dividerColor }) => {
@@ -68,7 +70,11 @@ export const InputField = ({
           editable={editable}
           keyboardType={keyboardType}
         />
-        {rightIcon && <View style={styles.inputRightIcon}>{rightIcon}</View>}
+        {rightIcon && (
+          <View style={styles.inputRightIcon}>
+            {typeof rightIcon === 'string' ? <Text>{rightIcon}</Text> : rightIcon}
+          </View>
+        )}
       </View>
       {error && <Text style={styles.errorText}>{error}</Text>}
     </View>

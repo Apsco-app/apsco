@@ -17,10 +17,6 @@ import { ProfileCard } from './ProfileComponents';
 export default function SecurityScreen({ navigation }) {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
-
-  const [biometricEnabled, setBiometricEnabled] = useState(false);
-  const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
-
   const theme = {
     bg: isDark ? '#121212' : '#F8F9FA',
     card: isDark ? '#1E1E1E' : '#FFFFFF',
@@ -46,13 +42,14 @@ export default function SecurityScreen({ navigation }) {
       {
         text: 'Sign Out',
         style: 'destructive',
-        onPress: () => {
-          // Handle logout
+        onPress: async () => {
+        await supabase.auth.signOut();
+         navigation.replace('Auth');
         },
       },
     ]);
   };
-
+  
   const handleDeleteAccount = () => {
     Alert.alert(
       'Delete Account',
@@ -62,7 +59,13 @@ export default function SecurityScreen({ navigation }) {
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: () => {},
+          onPress: async () => {
+            const { error } = await supabase.from('profiles').delete().eq('id', profile.id);
+            if (!error) {
+              await supabase.auth.signOut();
+              navigation.navigate('Auth');
+            }
+          },
         },
       ]
     );
@@ -101,103 +104,11 @@ export default function SecurityScreen({ navigation }) {
               <Ionicons name="chevron-forward" size={20} color={theme.textSecondary} />
             </TouchableOpacity>
 
-            <View style={[styles.divider, { backgroundColor: theme.border }]} />
-
-            <View style={styles.securityRow}>
-              <View style={styles.securityLeft}>
-                <View style={[styles.iconContainer, { backgroundColor: '#F3E8FF' }]}>
-                  <Ionicons name="finger-print-outline" size={20} color="#8B5CF6" />
-                </View>
-                <View style={styles.securityText}>
-                  <Text style={[styles.securityLabel, { color: theme.text }]}>
-                    Biometric Login
-                  </Text>
-                  <Text style={[styles.securityDesc, { color: theme.textSecondary }]}>
-                    Use fingerprint or face ID
-                  </Text>
-                </View>
-              </View>
-              <Switch
-                value={biometricEnabled}
-                onValueChange={setBiometricEnabled}
-                trackColor={{ false: '#D1D5DB', true: '#A78BFA' }}
-                thumbColor={biometricEnabled ? '#8B5CF6' : '#F3F4F6'}
-              />
-            </View>
 
             <View style={[styles.divider, { backgroundColor: theme.border }]} />
 
-            <View style={styles.securityRow}>
-              <View style={styles.securityLeft}>
-                <View style={[styles.iconContainer, { backgroundColor: '#FEF3C7' }]}>
-                  <Ionicons name="shield-checkmark-outline" size={20} color="#F59E0B" />
-                </View>
-                <View style={styles.securityText}>
-                  <Text style={[styles.securityLabel, { color: theme.text }]}>
-                    Two-Factor Authentication
-                  </Text>
-                  <Text style={[styles.securityDesc, { color: theme.textSecondary }]}>
-                    Add an extra layer of security
-                  </Text>
-                </View>
-              </View>
-              <Switch
-                value={twoFactorEnabled}
-                onValueChange={setTwoFactorEnabled}
-                trackColor={{ false: '#D1D5DB', true: '#A78BFA' }}
-                thumbColor={twoFactorEnabled ? '#8B5CF6' : '#F3F4F6'}
-              />
-            </View>
           </ProfileCard>
         </View>
-
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-            Active Sessions
-          </Text>
-          <ProfileCard style={{ backgroundColor: theme.card, borderColor: theme.border }}>
-            <View style={styles.sessionRow}>
-              <View style={styles.sessionLeft}>
-                <View style={[styles.iconContainer, { backgroundColor: '#DCFCE7' }]}>
-                  <Ionicons name="phone-portrait-outline" size={20} color="#10B981" />
-                </View>
-                <View style={styles.sessionInfo}>
-                  <Text style={[styles.sessionLabel, { color: theme.text }]}>
-                    iPhone 13 Pro • Kampala
-                  </Text>
-                  <Text style={[styles.sessionDesc, { color: theme.textSecondary }]}>
-                    Current device • Last active now
-                  </Text>
-                </View>
-              </View>
-              <View style={styles.activeBadge}>
-                <Text style={styles.activeBadgeText}>Active</Text>
-              </View>
-            </View>
-
-            <View style={[styles.divider, { backgroundColor: theme.border }]} />
-
-            <View style={styles.sessionRow}>
-              <View style={styles.sessionLeft}>
-                <View style={[styles.iconContainer, { backgroundColor: '#F3F4F6' }]}>
-                  <Ionicons name="desktop-outline" size={20} color="#6B7280" />
-                </View>
-                <View style={styles.sessionInfo}>
-                  <Text style={[styles.sessionLabel, { color: theme.text }]}>
-                    Chrome • Windows
-                  </Text>
-                  <Text style={[styles.sessionDesc, { color: theme.textSecondary }]}>
-                    Last active 3 days ago
-                  </Text>
-                </View>
-              </View>
-              <TouchableOpacity>
-                <Text style={styles.revokeText}>Revoke</Text>
-              </TouchableOpacity>
-            </View>
-          </ProfileCard>
-        </View>
-
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>Privacy</Text>
           <ProfileCard style={{ backgroundColor: theme.card, borderColor: theme.border }}>

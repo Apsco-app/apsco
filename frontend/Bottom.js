@@ -5,7 +5,9 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { HomeScreen } from './Home/index';
 import { StatusScreen } from './Status/index';
 import {SettingsScreen} from './Settings/index';
-import {PayFeesScreen} from './PayFees/index';
+import PayFeesScreen from './PayFees/PayFeesScreen';
+import { useApp } from './context/AppContext';
+import { translations } from './constants/Translations';
 
 
 
@@ -50,11 +52,20 @@ const TabButton = ({ children, onPress, accessibilityState }) => {
 };
 
 const Bottom = () => {
+  const { isDarkMode, language } = useApp();
+  const t = translations[language] || translations.English;
+
+  const theme = {
+    bg: isDarkMode ? '#121212' : '#FFFFFF',
+    text: isDarkMode ? '#FFFFFF' : '#000000',
+    textSecondary: isDarkMode ? '#9CA3AF' : '#6B7280',
+  };
+
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarStyle: styles.tabBar,
+        tabBarStyle: [styles.tabBar, { backgroundColor: theme.bg }],
         tabBarShowLabel: false, // Clean look, icons only
       }}
     >
@@ -63,7 +74,7 @@ const Bottom = () => {
         component={HomeScreen}
         options={{
           tabBarIcon: ({ focused }) => (
-            <Ionicons name={focused ? "home" : "home-outline"} size={26} color={focused ? "#1E88E5" : "#9E9E9E"} />
+            <Ionicons name={focused ? "home" : "home-outline"} size={26} color={focused ? "#1E88E5" : theme.textSecondary} />
           ),
           tabBarButton: (props) => <TabButton {...props} />
         }} 
@@ -73,7 +84,7 @@ const Bottom = () => {
         component={StatusScreen}
         options={{
           tabBarIcon: ({ focused }) => (
-            <Ionicons name={focused ? "stats-chart" : "stats-chart-outline"} size={26} color={focused ? "#1E88E5" : "#9E9E9E"} />
+            <Ionicons name={focused ? "stats-chart" : "stats-chart-outline"} size={26} color={focused ? "#1E88E5" : theme.textSecondary} />
           ),
           tabBarButton: (props) => <TabButton {...props} />
         }} 
@@ -84,7 +95,7 @@ const Bottom = () => {
         component={PayFeesScreen}
         options={{
           tabBarIcon: ({ focused }) => (
-            <Ionicons name={focused ? "card" : "card-outline"} size={26} color={focused ? "#1E88E5" : "#9E9E9E"} />
+            <Ionicons name={focused ? "card" : "card-outline"} size={26} color={focused ? "#1E88E5" : theme.textSecondary} />
           ),
           tabBarButton: (props) => <TabButton {...props} />
         }} 
@@ -94,7 +105,7 @@ const Bottom = () => {
         component={SettingsScreen}
         options={{
           tabBarIcon: ({ focused }) => (
-            <Ionicons name={focused ? "settings" : "settings-outline"} size={26} color={focused ? "#1E88E5" : "#9E9E9E"} />
+            <Ionicons name={focused ? "settings" : "settings-outline"} size={26} color={focused ? "#1E88E5" : theme.textSecondary} />
           ),
           tabBarButton: (props) => <TabButton {...props} />
         }} 
@@ -106,7 +117,6 @@ const Bottom = () => {
 const styles = StyleSheet.create({
   tabBar: {
     height: Platform.OS === 'ios' ? 85 : 70,
-    backgroundColor: '#FFFFFF',
     borderTopWidth: 0,
     elevation: 20, // High shadow
     shadowColor: '#000',

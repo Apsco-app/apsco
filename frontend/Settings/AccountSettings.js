@@ -27,7 +27,6 @@ const AccountSettings = ({ route }) => {
     name: 'Juliet',
     email: 'juliet@example.com',
     phone: '123-456-7890',
-    school: 'Gemini High School',
     studentId: 'GMN-123',
     role: 'Student',
     memberSince: 'January 2024',

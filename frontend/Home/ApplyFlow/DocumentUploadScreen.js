@@ -1,6 +1,6 @@
-// frontend/ApplyFlow/DocumentUploadScreen.js
+// frontend/ApplyFlow/DocumentUploadScreen.js (MODIFIED)
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { 
   View, Text, TouchableOpacity, TextInput, ActivityIndicator, Alert, 
   ScrollView, KeyboardAvoidingView, Platform 
@@ -8,13 +8,14 @@ import {
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import styles from './ApplyFlowStyles';
 import { COLORS } from '../HomeStyles'; 
+import DocumentPickerModal from './DocumentPickerModal'; // <-- NEW IMPORT
+import { uploadAndVerifyDocument } from '../../api/DocumentService'; // <-- NEW IMPORT
 
 const DocumentUpload = ({ navigation, route }) => {
   const { school, selectedClass, feeStatus } = route.params; 
   
   // --- Fee Status Logic ---
   const feeRequired = feeStatus?.isActive || false;
-  // Use 'fee_amount' from API response, defaulting to 0
   const feeAmount = feeStatus?.fee_amount || 0; 
   const feeCurrency = feeStatus?.currency || 'UGX';
   
@@ -22,9 +23,11 @@ const DocumentUpload = ({ navigation, route }) => {
   const [name, setName] = useState('');
   const [guardianEmail, setGuardianEmail] = useState('');
   const [guardianPhone, setGuardianPhone] = useState('');
-  const [slipUploaded, setSlipUploaded] = useState(false);
+  const [documentUri, setDocumentUri] = useState(null); // The URI of the selected file
+  const [slipUploaded, setSlipUploaded] = useState(false); // True if a file has been selected
   const [verifying, setVerifying] = useState(false);
   const [verified, setVerified] = useState(false);
+  const [showPickerModal, setShowPickerModal] = useState(false); // State for the new modal
   
   // Initial paymentMade is true if feeRequired is false, otherwise it's false
   const [paymentMade, setPaymentMade] = useState(!feeRequired); 
@@ -32,27 +35,60 @@ const DocumentUpload = ({ navigation, route }) => {
   // --- Dynamic Conditions ---
   const allConditionsMet = name.trim().length > 3 && verified && paymentMade;
 
-  // --- Mock Upload & AI Verification ---
-  const handleUpload = () => {
-    if (slipUploaded) {
-      Alert.alert("Document already uploaded", "To re-upload, you would need to implement an un-do feature or simple re-upload.");
-      return;
+
+  // --- Document Selection Handler (Called by the Modal) ---
+  const handleDocumentSelected = async (source, uri, error) => {
+    if (error || !uri) {
+        Alert.alert("Selection Failed", "Could not get document from " + source);
+        return;
     }
     
-    // 1. Simulate Upload
-    setVerifying(true);
-    // 2. Simulate AI verification (takes 3 seconds)
-    setTimeout(() => {
-      setVerifying(false);
-      setSlipUploaded(true);
-      setVerified(true); // Always pass verification for now, as we're mocking
-      Alert.alert("Success", "PLE/UCE Slip uploaded and verified successfully.");
-    }, 3000);
+    setDocumentUri(uri);
+    setSlipUploaded(true);
+    setVerified(false); // Reset verification status
+    
+    // Immediately start the verification process
+    await handleVerification(uri);
   };
   
-  // --- Mock Payment Handler ---
-  // In a real app, this would navigate to a dedicated payment screen 
-  // which handles the Beyonic API call and returns a success/fail status.
+  // --- Core Upload & AI Verification Handler ---
+  const handleVerification = async (uri) => {
+  if (!uri) return;
+
+  setVerifying(true);
+  try {
+    const result = await uploadAndVerifyDocument(uri);
+
+    // BACKEND RETURNS "status"
+    if (result.status === 'verified') {
+      setVerified(true); 
+      Alert.alert("Success", result.message);
+    } 
+    else if (result.status === 'fake') {
+      setVerified(false);
+      Alert.alert(
+        "Fake Document Detected",
+        result.reasons?.join('\n') || result.message
+      );
+    } 
+    else {
+      setVerified(false);
+      Alert.alert("Verification Failed", result.message);
+    }
+
+  } catch (error) {
+    setVerified(false);
+    Alert.alert(
+      "Verification Failed", 
+      error.message || "AI verification error."
+    );
+  } finally {
+    setVerifying(false);
+  }
+};
+
+
+  // --- Mock Payment Handler (unchanged) ---
   const handlePayment = () => {
       Alert.alert(
         "Initiate Payment",
@@ -92,6 +128,8 @@ const DocumentUpload = ({ navigation, route }) => {
       name: name.trim(),
       guardianEmail: guardianEmail.trim() || null,
       guardianPhone: guardianPhone.trim() || null,
+      // Pass the document URI (optional, for review screen if needed)
+      documentUri: documentUri, 
     });
   };
 
@@ -99,7 +137,7 @@ const DocumentUpload = ({ navigation, route }) => {
 
   const RenderUploadStatus = () => {
     let iconName = 'cloud-upload-outline';
-    let text = 'Upload PLE/UCE Pass Slip (Tap to upload)';
+    let text = 'Tap to Upload/Capture PLE/UCE Pass Slip';
     let color = COLORS.primary;
 
     if (verifying) {
@@ -109,78 +147,53 @@ const DocumentUpload = ({ navigation, route }) => {
       iconName = 'checkmark-circle';
       text = 'Verified! (Ready for Submission)';
       color = COLORS.success;
-    } else if (slipUploaded && !verified) {
-      // Should not happen with mock, but good for real app
+    } else if (slipUploaded && !verified && !verifying) {
       iconName = 'warning-outline';
-      text = 'Uploaded, Verification Failed';
+      text = 'Verification Failed. Tap to re-upload.';
       color = COLORS.error;
     }
 
     return (
+      // Open the picker modal on press
       <TouchableOpacity 
-        style={[styles.uploadBox, verified && {borderColor: COLORS.success}]}
-        onPress={handleUpload}
-        disabled={verifying || verified}
+        style={[styles.uploadBox, verified && {borderColor: COLORS.success}, slipUploaded && !verified && !verifying && {borderColor: COLORS.error}]}
+        onPress={() => {
+            // If already verified, pressing it re-opens the picker for potential re-upload
+            setShowPickerModal(true)
+        }} 
+        disabled={verifying}
       >
         {verifying ? (
           <ActivityIndicator size="large" color={COLORS.primary} />
         ) : (
           <Ionicons name={iconName} size={40} color={color} />
         )}
-        <Text style={{ marginTop: 10, color: color, fontWeight: '600' }}>{text}</Text>
+        <Text style={{ marginTop: 10, color: color, fontWeight: '600', textAlign: 'center' }}>
+            {text}
+        </Text>
+        {documentUri && !verifying && (
+            <Text style={{ fontSize: 10, color: COLORS.textGrey, marginTop: 5 }}>
+                File Selected: {documentUri.split('/').pop()}
+            </Text>
+        )}
       </TouchableOpacity>
     );
   };
 
-  const RenderPaymentStatus = () => {
-      if (!feeRequired) return null;
+  // RenderPaymentStatus remains the same...
 
-      // Card style for the payment section
-      const paymentCardStyle = {
-        padding: 20,
-        backgroundColor: COLORS.background,
-        borderRadius: 16,
-        marginTop: 20,
-        borderWidth: 1,
-        borderColor: paymentMade ? COLORS.success : COLORS.warning,
-      };
-
-      return (
-          <View style={paymentCardStyle}>
-              <Text style={{fontWeight: 'bold', fontSize: 16, color: COLORS.textDark}}>
-                Admission Fee Required
-              </Text>
-              
-              <Text style={{fontSize: 22, fontWeight: 'bold', color: COLORS.textDark, marginVertical: 8}}>
-                  {feeCurrency} {Number(feeAmount).toLocaleString()}
-              </Text>
-              
-              <Text style={{color: COLORS.textGrey, marginBottom: 15, fontSize: 13}}>
-                  Your application will be marked as complete only upon payment confirmation.
-              </Text>
-              
-              <TouchableOpacity 
-                  style={[
-                    styles.btn, 
-                    paymentMade ? {backgroundColor: COLORS.success, shadowColor: COLORS.success} : null,
-                    // If not paid, ensure it uses primary color defined in styles.btn
-                  ]}
-                  onPress={handlePayment} 
-                  disabled={paymentMade}
-              >
-                  <Text style={styles.btnText}>
-                      {paymentMade ? 'Payment Confirmed' : 'Proceed to Payment'}
-                  </Text>
-              </TouchableOpacity>
-          </View>
-      );
-  };
-  
   return (
     <KeyboardAvoidingView 
       style={styles.container} 
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
+      {/* 1. The Picker Modal */}
+      <DocumentPickerModal 
+        isVisible={showPickerModal}
+        onClose={() => setShowPickerModal(false)}
+        onDocumentSelected={handleDocumentSelected}
+      />
+
       <ScrollView contentContainerStyle={{ paddingBottom: 20 }}>
         <Text style={styles.header}>Application Details</Text>
         <Text style={styles.subHeader}>
@@ -243,3 +256,47 @@ const DocumentUpload = ({ navigation, route }) => {
 };
 
 export default DocumentUpload;
+
+// NOTE: The RenderPaymentStatus function should be kept in DocumentUploadScreen.js 
+// as it was in the original file, or defined globally before it is called.
+const RenderPaymentStatus = ({ feeRequired, feeCurrency, feeAmount, paymentMade, handlePayment }) => {
+    if (!feeRequired) return null;
+
+    const paymentCardStyle = {
+      padding: 20,
+      backgroundColor: COLORS.background,
+      borderRadius: 16,
+      marginTop: 20,
+      borderWidth: 1,
+      borderColor: paymentMade ? COLORS.success : COLORS.warning,
+    };
+
+    return (
+        <View style={paymentCardStyle}>
+            <Text style={{fontWeight: 'bold', fontSize: 16, color: COLORS.textDark}}>
+              Admission Fee Required
+            </Text>
+            
+            <Text style={{fontSize: 22, fontWeight: 'bold', color: COLORS.textDark, marginVertical: 8}}>
+                {feeCurrency} {Number(feeAmount).toLocaleString()}
+            </Text>
+            
+            <Text style={{color: COLORS.textGrey, marginBottom: 15, fontSize: 13}}>
+                Your application will be marked as complete only upon payment confirmation.
+            </Text>
+            
+            <TouchableOpacity 
+                style={[
+                  styles.btn, 
+                  paymentMade ? {backgroundColor: COLORS.success, shadowColor: COLORS.success} : null,
+                ]}
+                onPress={handlePayment} 
+                disabled={paymentMade}
+            >
+                <Text style={styles.btnText}>
+                    {paymentMade ? 'Payment Confirmed' : 'Proceed to Payment'}
+                </Text>
+            </TouchableOpacity>
+        </View>
+    );
+};

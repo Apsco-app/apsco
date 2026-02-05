@@ -240,7 +240,6 @@ const SecuritySettings = ({ route }) => {
           <Text style={[styles.cardTitle, { color: theme.text }]}>Security Best Practices</Text>
           <SecurityTip icon="🔒" text="Never share your password with anyone" />
           <SecurityTip icon="🔄" text="Change your password regularly" />
-          <SecurityTip icon="📱" text="Enable biometric authentication for quick access" />
           <SecurityTip icon="⚠️" text="Use unique passwords for different accounts" />
         </View>
 

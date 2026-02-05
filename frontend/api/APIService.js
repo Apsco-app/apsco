@@ -1,9 +1,12 @@
 // frontend/api/APIService.js
 
 import axios from 'axios';
+import { Platform } from 'react-native';
 
-// Ensure this matches your computer's IP as configured in previous steps
-const API_BASE_URL = 'http://192.168.56.1:8000/api/v1'; 
+// Configure API base URL per platform. Adjust the physical device IP as needed.
+const DEFAULT_HOST = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
+const API_PORT = '8000';
+const API_BASE_URL = `http://${DEFAULT_HOST}:${API_PORT}/api/v1`;
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -40,7 +43,8 @@ export const fetchFeaturedAds = async () => {
     const response = await api.get('/ads');
     return response.data;
   } catch (error) {
-    console.error("Fetch Ads Error:", error);
+    // Log useful error details for debugging network errors
+    console.error("Fetch Ads Error:", error?.message ?? error, error?.toJSON ? error.toJSON() : null);
     return [];
   }
 };

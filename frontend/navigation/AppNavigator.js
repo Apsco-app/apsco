@@ -7,12 +7,12 @@ import SignInScreen from '../screens/AuthScreen';
 import VerificationScreen from '../screens/VerificationScreen';
 import QuestionScreen from '../screens/QuestionScreen';
 import Bottom from '../Bottom';
-import { ApplicationsStatus, FeesAndPayments, StatusModal, StatusScreen } from '../Status/index';
+import { ApplicationsStatus, StatusModal, StatusScreen } from '../Status/index';
 import { ApplyIntroScreen, SelectClassOrCourse, DocumentUploadScreen, ReviewAndSubmitScreen } from '../Home/ApplyFlow'; // ApplyFlow screens exported from Home
-import { SettingsScreen, AccountSettings, LegalSupport, PreferenceSettings, SecuritySettings} from '../Settings/index';
-import { PayFeesScreen, PaymentStatusModal} from '../PayFees/index';
-import {ProfileScreen, PreferencesScreen, ProfileComponents, SecurityScreen, EditProfileScreen} from '../Profile/index';
-import { ChatButton } from '../ChatButton';
+import { SettingsScreen, AccountSettings, LegalSupport, PreferenceSettings, SecuritySettings } from '../Settings/index';
+import PayFeesScreen from '../PayFees/PayFeesScreen';
+import { ProfileScreen, PreferencesScreen, ProfileComponents, SecurityScreen, EditProfileScreen } from '../Profile/index';
+
 
 const Stack = createNativeStackNavigator();
 
@@ -20,14 +20,14 @@ export default function AppNavigator() {
   return (
     <SafeAreaProvider>
       <NavigationContainer>
-        <Stack.Navigator 
+        <Stack.Navigator
           initialRouteName="Welcome"
           screenOptions={{ headerShown: false }}
         >
           <Stack.Screen name="Welcome" component={WelcomeScreen} />
-          <Stack.Screen 
-            name="SignIn" 
-            component={SignInScreen} 
+          <Stack.Screen
+            name="SignIn"
+            component={SignInScreen}
             options={{ gestureEnabled: false }} // Prevents swiping back to Welcome
           />
           <Stack.Screen name="Verification" component={VerificationScreen} />
@@ -40,7 +40,6 @@ export default function AppNavigator() {
           <Stack.Screen name="ReviewAndSubmitScreen" component={ReviewAndSubmitScreen} />
           {/* Status screens */}
           <Stack.Screen name="ApplicationStatus" component={ApplicationsStatus} />
-          <Stack.Screen name="FeesAndPayments" component={FeesAndPayments} />
           <Stack.Screen name="StatusModal" component={StatusModal} />
           <Stack.Screen name="StatusScreen" component={StatusScreen} />
 
@@ -52,22 +51,14 @@ export default function AppNavigator() {
           <Stack.Screen name="SecuritySettings" component={SecuritySettings} />
 
           {/* Pay Fees Screen */}
-          <Stack.Screen name="PayFeesScreen" component={PayFeesScreen} /> 
-          <Stack.Screen name="PaymentStatusModal" component={PaymentStatusModal} />
+          <Stack.Screen name="PayFeesScreen" component={PayFeesScreen} />
 
-         
           {/* Profile Screens */}
           <Stack.Screen name="ProfileScreen" component={ProfileScreen} />
           <Stack.Screen name="EditProfile" component={EditProfileScreen} />
           <Stack.Screen name="Preferences" component={PreferencesScreen} />
           <Stack.Screen name="Security" component={SecurityScreen} />
 
-          {/* Chat Button accessible from all screens */}
-          <Stack.Screen 
-            name="ChatButton" 
-            component={ChatButton} 
-            options={{ headerShown: false }} 
-          />
         </Stack.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>

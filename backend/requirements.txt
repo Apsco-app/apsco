@@ -2,6 +2,5 @@ fastapi
 uvicorn
 pydantic
 python-dotenv
-firebase-admin
 supabase
 requests

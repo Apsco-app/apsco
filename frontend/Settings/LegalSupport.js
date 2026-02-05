@@ -36,27 +36,6 @@ const LegalSupport = () => {
 
   const faqs = [
     {
-      category: 'Payments',
-      questions: [
-        {
-          q: 'How do I pay school fees through APSCO?',
-          a: 'Navigate to the "Pay Fees" section, select your school, enter the amount, and choose your payment method (Mobile Money, Bank Card, or Bank Transfer). Follow the prompts to complete your payment securely.',
-        },
-        {
-          q: 'What payment methods are accepted?',
-          a: 'APSCO accepts Mobile Money (MTN, Airtel), Visa/Mastercard, and direct bank transfers. All transactions are encrypted and secure.',
-        },
-        {
-          q: 'How long does payment confirmation take?',
-          a: 'Mobile Money payments are confirmed instantly. Bank transfers may take 1-3 business days. You will receive a notification once your payment is confirmed.',
-        },
-        {
-          q: 'Can I get a receipt for my payment?',
-          a: 'Yes! After successful payment, you can download or email your receipt from the transaction history in the "Status" section.',
-        },
-      ],
-    },
-    {
       category: 'Applications',
       questions: [
         {
@@ -74,28 +53,11 @@ const LegalSupport = () => {
       ],
     },
     {
-      category: 'Account',
-      questions: [
-        {
-          q: 'How do I reset my password?',
-          a: 'Tap "Forgot Password" on the login screen. Enter your registered email or phone number, and we will send you a reset link.',
-        },
-        {
-          q: 'Can I change my account type?',
-          a: 'Account types (Student, Parent, School Admin) are set during registration. To change your account type, please contact support at support@apsco.ug.',
-        },
-        {
-          q: 'How do I enable biometric login?',
-          a: 'Go to Settings > Security Settings, and toggle on "Biometric Login". Your device must support fingerprint or face recognition.',
-        },
-      ],
-    },
-    {
       category: 'Schools',
       questions: [
         {
           q: 'How do schools join APSCO?',
-          a: 'Schools can register by visiting our website at www.apsco.ug and completing the school registration form. Our team will verify and activate the account within 48 hours.',
+          a: 'Schools can register by visiting our website at www.apsco.site and completing the school registration form. Our team will verify and activate the account within 48 hours.',
         },
         {
           q: 'How can I contact a school directly?',
@@ -103,21 +65,33 @@ const LegalSupport = () => {
         },
       ],
     },
+    {
+      category: 'Payments',
+      questions: [
+        {
+          q: 'How do I pay school fees through APSCO?',
+          a: 'The pay school feature is still making crucial updates that will make paying of schoool fees throught the app very fast and secure,so for now it is unavailable just keep the app up to date by updating it.',
+        },
+        {
+          q: 'What payment methods are accepted?',
+          a: 'APSCO accepts Mobile Money (MTN, Airtel), Visa /Mastercard. All transactions are encrypted and secure.',
+        },
+        {
+          q: 'How long does payment confirmation take?',
+          a: 'Mobile Money payments are confirmed instantly. Bank transfers may take 1-3 business days. You will receive a notification once your payment is confirmed.',
+        },
+        {
+          q: 'Can I get a receipt for my payment?',
+          a: 'Yes! After successful payment, you can download or email your receipt from the transaction history in the "Status" section, though all these features are being worked on currently',
+        },
+      ],
+    },
+    
+    
   ];
 
   const helpSections = [
-    {
-      icon: '💳',
-      title: 'Payment Help',
-      description: 'Learn how to pay fees, view receipts, and manage transactions',
-      items: [
-        'How to make a payment',
-        'Supported payment methods',
-        'Understanding payment status',
-        'Downloading receipts',
-        'Refund policies',
-      ],
-    },
+
     {
       icon: '📝',
       title: 'Application Assistance',
@@ -137,7 +111,6 @@ const LegalSupport = () => {
       items: [
         'Updating profile information',
         'Changing password',
-        'Enabling biometric login',
         'Managing notifications',
         'Account security tips',
       ],
@@ -157,7 +130,7 @@ const LegalSupport = () => {
   ];
 
   const handleContactSupport = () => {
-    const email = 'support@apsco.ug';
+    const email = 'apsco.app@gmail.com';
     const subject = 'APSCO Support Request';
     const body = 'Hello APSCO Support Team,\n\nI need assistance with:\n\n[Describe your issue here]';
     const url = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -172,12 +145,12 @@ const LegalSupport = () => {
   };
 
   const handleCallSupport = () => {
-    const phoneNumber = 'tel:+256700000000';
+    const phoneNumber = 'tel:+256785833340';
     Linking.canOpenURL(phoneNumber).then((supported) => {
       if (supported) {
         Linking.openURL(phoneNumber);
       } else {
-        Alert.alert('Call Support', 'Phone: +256 700 000 000', [{ text: 'OK' }]);
+        Alert.alert('Whatsapp Support', 'Phone: +256 785 833 340', [{ text: 'OK' }]);
       }
     });
   };
@@ -253,7 +226,7 @@ const LegalSupport = () => {
                   onPress={handleCallSupport}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.contactButtonText}>📞 Call Support</Text>
+                  <Text style={styles.contactButtonText}>📞 Whatsapp Support</Text>
                 </TouchableOpacity>
               </View>
             </View>

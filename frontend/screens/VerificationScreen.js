@@ -27,23 +27,22 @@ import * as Haptics from 'expo-haptics';
 
 // --- STYLES PRESERVED ---
 const COLORS = {
-  primary: '#1E88E5',
+  primary: '#2979FF',
+  purple: '#6200EA',
+  gradient: ['#2979FF', '#6200EA'],
   white: '#FFFFFF',
-  background: '#FFFFFF',
-  textPrimary: '#212121',
-  textSecondary: '#757575',
-  error: '#EF5350',
-  success: '#4CAF50',
-  disabled: '#BDBDBD',
-  inputBorder: '#E0E0E0',
+  textSecondary: 'rgba(255,255,255,0.6)',
+  error: '#FF5252',
+  success: '#00E676',
+  inputBg: 'rgba(255,255,255,0.08)',
+  inputBorder: 'rgba(255,255,255,0.12)',
 };
 
 const VerificationScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const contact = route.params?.contact || '+1 (***) ***-**67';
+  const contact = route.params?.contact || 'your contact info';
 
-  // --- STATE (PRESERVED) ---
   const [code, setCode] = useState(['', '', '', '', '', '']);
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -53,7 +52,6 @@ const VerificationScreen = () => {
 
   const inputRefs = useRef([]);
 
-  // --- ANIMATIONS (PRESERVED) ---
   const shakeAnimation = useSharedValue(0);
   const successScale = useSharedValue(0);
   const checkmarkScale = useSharedValue(0);
@@ -61,11 +59,9 @@ const VerificationScreen = () => {
 
   useEffect(() => {
     inputRefs.current = inputRefs.current.slice(0, 6);
-    const timeout = setTimeout(() => sendOTP(), 1000);
-    return () => clearTimeout(timeout);
+    console.info(`[Verify] Screen loaded for: ${contact}`);
   }, []);
 
-  // --- TIMER LOGIC (PRESERVED) ---
   useEffect(() => {
     let interval;
     if (resendTimer > 0) {
@@ -84,18 +80,22 @@ const VerificationScreen = () => {
 
   const sendOTP = async () => {
     if (!contact) return Alert.alert("Error", "No contact found.");
+    console.info(`[Verify] Requesting new OTP for: ${contact}`);
     setIsLoading(true);
     try {
       setError('');
-      const { error } = await supabase.auth.signInWithOtp({
-        phone: contact,
-      });
+      const isEmail = contact.includes('@');
+      const { error } = isEmail
+        ? await supabase.auth.signInWithOtp({ email: contact })
+        : await supabase.auth.signInWithOtp({ phone: contact });
+
       if (error) throw error;
+      console.info("[Verify] OTP Resent Successfully.");
       Alert.alert('Success', 'Verification code has been sent!');
       setResendTimer(60);
       setCanResend(false);
     } catch (err) {
-      console.error("OTP Send Error:", err.message);
+      console.error("[Verify] Resend OTP Error:", err.message);
       setError('Could not send code');
     } finally {
       setIsLoading(false);
@@ -122,7 +122,6 @@ const VerificationScreen = () => {
     }
   };
 
-  // --- ANIMATION TRIGGERS (PRESERVED) ---
   const triggerShakeAnimation = () => {
     shakeAnimation.value = withSequence(
       withTiming(-10, { duration: 50 }),
@@ -152,6 +151,8 @@ const VerificationScreen = () => {
 
   const handleVerify = async () => {
     const enteredCode = code.join('');
+    console.info(`[Verify] Initiating verification for code: ${enteredCode}`);
+
     if (enteredCode.length !== 6) {
       setError('Please enter all 6 digits');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -165,26 +166,37 @@ const VerificationScreen = () => {
     startLoadingAnimation();
 
     try {
-      const { data, error } = await supabase.auth.verifyOtp({
-        phone: contact,
-        token: enteredCode,
-        type: 'sms'
-      });
-      if (error) throw error;
+      const isEmail = contact.includes('@');
+      const verifyParams = isEmail
+        ? { email: contact, token: enteredCode, type: 'signup' }
+        : { phone: contact, token: enteredCode, type: 'sms' };
 
+      console.info("[Verify] Sending request to Supabase...", verifyParams);
+      const { data, error } = await supabase.auth.verifyOtp(verifyParams);
+
+      if (error) {
+        console.error("[Verify] Supabase response error:", error.message);
+        throw error;
+      }
+
+      console.info("[Verify] Verification SUCCESS!");
       setIsLoading(false);
       setIsSuccess(true);
       triggerSuccessAnimation();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
+      const flow = route.params?.flow || 'signin';
+
       setTimeout(() => {
+        console.info(`[Verify] Redirecting to ${flow === 'signup' ? 'QuestionScreen' : 'Home'}`);
         navigation.reset({
           index: 0,
-          routes: [{ name: 'Home' }], 
+          routes: [{ name: flow === 'signup' ? 'QuestionScreen' : 'Home' }],
         });
       }, 2000);
     } catch (err) {
       setIsLoading(false);
+      console.error("[Verify] Verification FAILED:", err.message);
       setError('Invalid code. Please try again.');
       setCode(['', '', '', '', '', '']);
       inputRefs.current[0]?.focus();
@@ -197,7 +209,6 @@ const VerificationScreen = () => {
     if (!canResend) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     await sendOTP();
-    Alert.alert('Success', 'Verification code has been resent!');
   };
 
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shakeAnimation.value }] }));
@@ -206,122 +217,129 @@ const VerificationScreen = () => {
   const loadingStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${loadingRotation.value}deg` }] }));
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.keyboardView}>
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} activeOpacity={0.7}>
-            <Text style={styles.backButtonText}>←</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.content}>
-          <Text style={styles.title}>Verification Code</Text>
-          <Text style={styles.subtitle}>
-            Enter the 6-digit code sent to{'\n'}
-            <Text style={styles.contact}>{contact}</Text>
-          </Text>
-
-          <Animated.View style={[styles.codeContainer, shakeStyle]}>
-            {code.map((digit, index) => (
-              <View key={index} style={styles.inputWrapper}>
-                <TextInput
-                  ref={(ref) => (inputRefs.current[index] = ref)}
-                  style={[styles.input, digit && styles.inputFilled, error && styles.inputError]}
-                  value={digit}
-                  onChangeText={(text) => handleChangeText(text, index)}
-                  onKeyPress={(e) => handleKeyPress(e, index)}
-                  keyboardType="number-pad"
-                  maxLength={1}
-                  selectTextOnFocus
-                  editable={!isLoading && !isSuccess}
-                />
-              </View>
-            ))}
-          </Animated.View>
-
-          {error ? <Text style={styles.errorText}>{error}</Text> : <View style={styles.errorPlaceholder} />}
-
-          <TouchableOpacity
-            style={[styles.verifyButton, (!code.every((d) => d !== '') || isLoading) && styles.verifyButtonDisabled]}
-            onPress={handleVerify}
-            disabled={!code.every((d) => d !== '') || isLoading}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.verifyButtonText}>Verify</Text>
-          </TouchableOpacity>
-
-          <View style={styles.resendContainer}>
-            <Text style={styles.resendLabel}>Didn't receive code?</Text>
-            <TouchableOpacity onPress={handleResendCode} disabled={!canResend} activeOpacity={0.7}>
-              <Text style={[styles.resendButton, !canResend && styles.resendButtonDisabled]}>
-                {canResend ? 'Resend Code' : `Resend in 0:${resendTimer.toString().padStart(2, '0')}`}
-              </Text>
+    <LinearGradient colors={COLORS.gradient} style={styles.container}>
+      <SafeAreaView style={{ flex: 1 }}>
+        <StatusBar barStyle="light-content" />
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.keyboardView}>
+          <View style={styles.header}>
+            <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()} activeOpacity={0.7}>
+              <Ionicons name="arrow-back" size={24} color="#FFF" />
             </TouchableOpacity>
           </View>
-        </View>
-      </KeyboardAvoidingView>
 
-      {/* OVERLAYS (PRESERVED) */}
-      {isLoading && (
-        <View style={styles.overlay}>
-          <View style={styles.loadingContainer}>
-            <Animated.View style={[styles.loader, loadingStyle]}>
-              <View style={styles.loaderRing} />
+          <View style={styles.content}>
+            <Text style={styles.title}>Verification</Text>
+            <Text style={styles.subtitle}>
+              We've sent a 6-digit code to{'\n'}
+              <Text style={styles.contact}>{contact}</Text>
+            </Text>
+
+            <Animated.View style={[styles.codeContainer, shakeStyle]}>
+              {code.map((digit, index) => (
+                <View key={index} style={styles.inputWrapper}>
+                  <TextInput
+                    ref={(ref) => (inputRefs.current[index] = ref)}
+                    style={[styles.input, digit && styles.inputFilled, error && styles.inputError]}
+                    value={digit}
+                    onChangeText={(text) => handleChangeText(text, index)}
+                    onKeyPress={(e) => handleKeyPress(e, index)}
+                    keyboardType="number-pad"
+                    maxLength={1}
+                    selectTextOnFocus
+                    editable={!isLoading && !isSuccess}
+                    placeholderTextColor="rgba(255,255,255,0.2)"
+                    selectionColor={COLORS.primary}
+                  />
+                </View>
+              ))}
             </Animated.View>
-            <Text style={styles.loadingText}>Verifying...</Text>
+
+            {error ? <Text style={styles.errorText}>{error}</Text> : <View style={styles.errorPlaceholder} />}
+
+            <TouchableOpacity
+              style={[styles.verifyButton, (!code.every((d) => d !== '') || isLoading) && styles.verifyButtonDisabled]}
+              onPress={handleVerify}
+              disabled={!code.every((d) => d !== '') || isLoading}
+              activeOpacity={0.8}
+            >
+              <LinearGradient
+                colors={(!code.every((d) => d !== '') || isLoading) ? ['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.1)'] : COLORS.gradient}
+                style={styles.buttonGradient}
+              >
+                <Text style={styles.verifyButtonText}>Verify Account</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+
+            <View style={styles.resendContainer}>
+              <Text style={styles.resendLabel}>Didn't receive code?</Text>
+              <TouchableOpacity onPress={handleResendCode} disabled={!canResend} activeOpacity={0.7}>
+                <Text style={[styles.resendButton, !canResend && styles.resendButtonDisabled]}>
+                  {canResend ? 'Resend Code' : `Resend in ${resendTimer}s`}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
-      )}
+        </KeyboardAvoidingView>
 
-      {isSuccess && (
-        <View style={styles.overlay}>
-          <Animated.View style={[styles.successContainer, successContainerStyle]}>
-            <Animated.View style={[styles.checkmarkCircle, checkmarkStyle]}>
-              <Text style={styles.checkmark}>✓</Text>
+        {/* OVERLAYS */}
+        {isLoading && (
+          <View style={styles.overlay}>
+            <View style={styles.loadingContainer}>
+              <Animated.View style={[styles.loader, loadingStyle]}>
+                <View style={styles.loaderRing} />
+              </Animated.View>
+              <Text style={styles.loadingText}>Verifying...</Text>
+            </View>
+          </View>
+        )}
+
+        {isSuccess && (
+          <View style={styles.overlay}>
+            <Animated.View style={[styles.successContainer, successContainerStyle]}>
+              <Animated.View style={[styles.checkmarkCircle, checkmarkStyle]}>
+                <Ionicons name="checkmark" size={60} color="#FFF" />
+              </Animated.View>
+              <Text style={styles.successText}>Verified Successfully!</Text>
             </Animated.View>
-            <Text style={styles.successText}>Verified Successfully!</Text>
-          </Animated.View>
-        </View>
-      )}
-    </SafeAreaView>
+          </View>
+        )}
+      </SafeAreaView>
+    </LinearGradient>
   );
 };
 
-// --- ALL STYLES PRESERVED ---
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F5F7FA' },
+  container: { flex: 1 },
   keyboardView: { flex: 1 },
   header: { paddingHorizontal: 20, paddingTop: 20 },
-  backButton: { padding: 10 },
-  backButtonText: { fontSize: 32, color: '#333' },
-  content: { paddingHorizontal: 24, paddingTop: 40 },
-  title: { fontSize: 28, fontWeight: 'bold', color: '#333', marginBottom: 8 },
-  subtitle: { fontSize: 16, color: '#666', lineHeight: 24, marginBottom: 40 },
-  contact: { color: '#1E88E5', fontWeight: 'bold' },
-  codeContainer: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 20 },
-  inputWrapper: { width: '15%' },
-  input: { borderWidth: 2, borderColor: '#E8E8E8', borderRadius: 12, paddingHorizontal: 16, backgroundColor: '#F8F9FA', height: 54, textAlign: 'center', fontSize: 20, fontWeight: 'bold' },
-  inputFilled: { borderColor: '#1E88E5', backgroundColor: '#FFFFFF' },
-  inputError: { borderColor: '#EF5350' },
-  errorText: { color: '#EF5350', textAlign: 'center', marginTop: 10 },
-  errorPlaceholder: { height: 30 },
-  verifyButton: { backgroundColor: '#1E88E5', paddingVertical: 16, borderRadius: 12, alignItems: 'center', marginBottom: 24 },
-  verifyButtonDisabled: { backgroundColor: '#BDBDBD' },
-  verifyButtonText: { color: '#FFFFFF', fontSize: 18, fontWeight: 'bold' },
-  resendContainer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
-  resendLabel: { color: '#666', marginRight: 5 },
-  resendButton: { color: '#1E88E5', fontWeight: 'bold' },
-  resendButtonDisabled: { color: '#BDBDBD' },
-  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(255,255,255,0.9)', justifyContent: 'center', alignItems: 'center' },
+  backButton: { width: 54, height: 54, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 27, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  content: { paddingHorizontal: 28, paddingTop: 40 },
+  title: { fontSize: 36, fontWeight: '900', color: '#FFF', marginBottom: 12, letterSpacing: -1 },
+  subtitle: { fontSize: 17, color: 'rgba(255,255,255,0.6)', lineHeight: 26, marginBottom: 52, fontWeight: '600' },
+  contact: { color: COLORS.primary, fontWeight: '900' },
+  codeContainer: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 28 },
+  inputWrapper: { width: '14%' },
+  input: { borderWidth: 2, borderColor: COLORS.inputBorder, borderRadius: 20, backgroundColor: COLORS.inputBg, height: 70, textAlign: 'center', fontSize: 26, fontWeight: '900', color: '#FFF' },
+  inputFilled: { borderColor: COLORS.primary, backgroundColor: 'rgba(41, 121, 255, 0.1)', shadowColor: COLORS.primary, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.2, shadowRadius: 12, elevation: 4 },
+  inputError: { borderColor: COLORS.error, backgroundColor: 'rgba(255, 82, 82, 0.1)' },
+  errorText: { color: COLORS.error, textAlign: 'center', marginTop: 14, fontWeight: '800', fontSize: 15 },
+  errorPlaceholder: { height: 36 },
+  verifyButton: { borderRadius: 24, overflow: 'hidden', marginTop: 36, shadowColor: '#000', shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.3, shadowRadius: 20, elevation: 10 },
+  verifyButtonDisabled: { shadowOpacity: 0, elevation: 0 },
+  buttonGradient: { paddingVertical: 22, alignItems: 'center', justifyContent: 'center' },
+  verifyButtonText: { color: COLORS.white, fontSize: 19, fontWeight: '900', letterSpacing: 0.5 },
+  resendContainer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 40 },
+  resendLabel: { color: 'rgba(255,255,255,0.5)', marginRight: 10, fontSize: 15, fontWeight: '600' },
+  resendButton: { color: COLORS.primary, fontWeight: '900', fontSize: 15 },
+  resendButtonDisabled: { color: 'rgba(255,255,255,0.2)' },
+  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center' },
   loadingContainer: { alignItems: 'center' },
-  loader: { width: 50, height: 50 },
-  loaderRing: { width: 50, height: 50, borderRadius: 25, borderWidth: 4, borderColor: '#1E88E5', borderTopColor: 'transparent' },
-  loadingText: { marginTop: 20, fontSize: 16, color: '#333' },
+  loader: { width: 70, height: 70 },
+  loaderRing: { width: 70, height: 70, borderRadius: 35, borderWidth: 6, borderColor: COLORS.primary, borderTopColor: 'transparent' },
+  loadingText: { marginTop: 24, fontSize: 18, color: '#FFF', fontWeight: '800' },
   successContainer: { alignItems: 'center' },
-  checkmarkCircle: { width: 80, height: 80, borderRadius: 40, backgroundColor: '#4CAF50', justifyContent: 'center', alignItems: 'center' },
-  checkmark: { color: '#FFFFFF', fontSize: 40 },
-  successText: { marginTop: 20, fontSize: 20, fontWeight: 'bold', color: '#333' },
+  checkmarkCircle: { width: 110, height: 110, borderRadius: 55, backgroundColor: COLORS.success, justifyContent: 'center', alignItems: 'center', shadowColor: COLORS.success, shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.4, shadowRadius: 20, elevation: 12 },
+  successText: { marginTop: 32, fontSize: 24, fontWeight: '900', color: '#FFF' },
 });
 
 export default VerificationScreen;

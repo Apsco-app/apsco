@@ -11,7 +11,7 @@ export default function WelcomeScreen({ navigation }) {
       <View style={styles.overlay}>
         <View style={styles.content}>
           <Text style={styles.logo}>APSCO</Text>
-          <Text style={styles.tagline}>Pay school fees & apply to schools online</Text>
+          <Text style={styles.tagline}>Apply to schools anywhere and online</Text>
         </View>
         
         <View style={styles.buttonContainer}>
@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
   logo: {
     fontSize: 56,
     fontWeight: 'bold',
-    color: '#FFFFFF',
+    color: '#1E89E1',
     marginBottom: 20,
     letterSpacing: 2,
   },

@@ -1,141 +1,177 @@
-// frontend/ApplyFlow/SelectClassOrCourse.js
+// frontend/ApplyFlow/SelectClassOrCourse.js (MODIFIED to include Realtime)
 
 import React, { useState, useCallback, useEffect } from 'react';
 import { View, Text, TouchableOpacity, FlatList, ActivityIndicator, Alert, ScrollView } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import styles from './ApplyFlowStyles';
-// Assuming checkAdmissionFee is exported from APIService
-import { checkAdmissionFee } from '../../api/APIService'; 
+import { checkAdmissionFee, getSchoolOptions } from '../../api/APIService'; // Assuming getSchoolOptions is an API call
+import { subscribeToSchoolConfig } from '../../api/RealtimeService'; // <-- NEW IMPORT
 import { COLORS } from '../HomeStyles';
 
 const SelectClassOrCourse = ({ navigation, route }) => {
   const school = route?.params?.school;
   const [selected, setSelected] = useState(null);
-  // feeStatus will hold the API response: { isActive: boolean, fee_amount: number, currency: string }
   const [feeStatus, setFeeStatus] = useState(null); 
   const [isCheckingFee, setIsCheckingFee] = useState(false);
+  const [isFetchingOptions, setIsFetchingOptions] = useState(true); // New state for initial load
+  const [options, setOptions] = useState([]); // Now an actual state variable
   const [error, setError] = useState(null);
   
-  // Determine if the school is a University based on a simple heuristic (e.g., school type or category)
-  // For now, we keep the simple boolean flag, assuming it's a secondary school flow.
-  const isUniversity = false; 
+  // --- Data Fetching Functions ---
 
-  const options = isUniversity 
-    ? ['Bachelor of Computer Science', 'Bachelor of Education', 'BBA']
-    : ['Senior One', 'Senior Two', 'Senior Three', 'Senior Five'];
-    
-  // --- Fee Checking Logic ---
-  const fetchFeeStatus = useCallback(async (className) => {
-    if (!school || !school.id || !className) {
-        setFeeStatus(null);
-        return;
-    }
-    
-    setIsCheckingFee(true);
-    setError(null);
+  // Fetches classes/courses from the server (e.g., /api/v1/school/{id}/options)
+  const fetchOptions = useCallback(async () => {
+    setIsFetchingOptions(true);
     try {
-      // Calls the FastAPI endpoint /api/v1/fees/check
-      const fee = await checkAdmissionFee(school.id, className);
-      setFeeStatus(fee);
+        // In a real application, this API call would return the current list of available classes
+        const result = await getSchoolOptions(school.id); // Assuming APIService has this function
+        setOptions(result.classes || []); // Update options based on admin setting
+        setError(null);
     } catch (e) {
-      console.error("Fee Check Error:", e);
-      // Fallback in case of API error: assume no fee required to unblock the user
-      setFeeStatus({ isActive: false, fee_amount: 0, currency: 'UGX' });
-      setError("Could not check fee. Assuming no fee required.");
+        setError("Could not load class options. Check admin settings.");
+        setOptions([]);
     } finally {
-      setIsCheckingFee(false);
+        setIsFetchingOptions(false);
     }
-  }, [school]);
+  }, [school.id]);
+
+  // --- Realtime Subscription Effect ---
+  useEffect(() => {
+    fetchOptions(); // Initial fetch
+
+    // The handler for the Realtime update
+    const handleRealtimeUpdate = (payload) => {
+        // Since we don't know exactly what changed, re-fetch all dynamic data
+        console.log("Admin change detected. Re-fetching admission data...");
+        fetchOptions(); 
+        
+        // OPTIONAL: If the fee status might change independently of options, re-check the fee
+        if (selected) {
+            fetchFeeStatus(selected); 
+        }
+    };
+    
+    // Subscribe to changes for this specific school
+    const unsubscribe = subscribeToSchoolConfig(school.id, handleRealtimeUpdate);
+
+    // Clean up the subscription when the component unmounts
+    return () => {
+        unsubscribe();
+    };
+  }, [school.id, fetchOptions]); 
+  // Dependency array includes fetchOptions to ensure the latest version is used
+  // fetchOptions is stable because of useCallback
 
 
-  const handleClassSelect = (className) => {
-    setSelected(className);
-    fetchFeeStatus(className);
+  // --- Fee Checking Logic (remains largely the same) ---
+  const fetchFeeStatus = useCallback(async (className) => {
+    setIsCheckingFee(true);
+    // ... (rest of the fee logic remains the same)
+    // NOTE: Ensure checkAdmissionFee handles the case where the admin switches it OFF
+    try {
+        const result = await checkAdmissionFee(school.id, className);
+        setFeeStatus(result); // { isActive: boolean, fee_amount: number, currency: string }
+        setError(null);
+    } catch (e) {
+        setError("Could not retrieve fee status.");
+        setFeeStatus({ isActive: false, fee_amount: 0, currency: 'UGX' }); 
+    } finally {
+        setIsCheckingFee(false);
+    }
+  }, [school.id]);
+    
+  // ... (rest of the component logic: handleClassSelect, handleNextStep, RenderFeeIndicator)
+    
+  const handleClassSelect = (item) => {
+    setSelected(item);
+    setFeeStatus(null); 
+    fetchFeeStatus(item);
   };
 
   const handleNextStep = () => {
-    if (!selected || isCheckingFee) return;
-
-    // Navigate to the next screen, passing necessary data and the fee result
-    navigation.navigate('DocumentUploadScreen', { 
-        school, 
-        selectedClass: selected, 
+    navigation.navigate('DocumentUploadScreen', {
+        school,
+        selectedClass: selected,
         feeStatus,
-        // We can pass the full feeStatus object for simplicity
     });
   };
 
-  // --- UI Components ---
   const RenderFeeIndicator = () => {
-    const feeRequired = feeStatus?.isActive || false;
-    const feeAmount = feeStatus?.fee_amount || 0; 
-    const feeCurrency = feeStatus?.currency || 'UGX';
-
-    if (!selected) return null; // Only show after selection
+    // ... (rest of RenderFeeIndicator is unchanged)
+    if (!feeStatus) return null;
 
     return (
-      <View style={styles.feeIndicatorContainer}>
-          <Text style={{fontWeight: '700', color: COLORS.textDark, marginBottom: 5}}>
-              Application Fee Status
-          </Text>
-          {error ? (
-              <Text style={{color: COLORS.error, fontSize: 13}}>{error}</Text>
-          ) : isCheckingFee ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <ActivityIndicator size="small" color={COLORS.primary} style={{marginRight: 8}} />
-                  <Text style={{ color: COLORS.textGrey }}>Checking fee requirement...</Text>
-              </View>
-          ) : (
-              <View>
-                  {feeRequired ? (
-                      <Text style={{ fontSize: 18, fontWeight: '800', color: COLORS.error }}>
-                          {feeCurrency} {Number(feeAmount).toLocaleString()} Required
-                      </Text>
-                  ) : (
-                      <Text style={{ fontSize: 18, fontWeight: '800', color: COLORS.success }}>
-                          No Admission Fee Required
-                      </Text>
-                  )}
-              </View>
-          )}
-      </View>
+        <View style={styles.feeIndicatorContainer}>
+            <Text style={styles.feeIndicatorText}>
+                {feeStatus.isActive ? 'Registration Fee Required:' : 'No Registration Fee'}
+            </Text>
+            {feeStatus.isActive && (
+                <Text style={{fontSize: 20, fontWeight: '900', color: COLORS.primary}}>
+                    {feeStatus.currency} {Number(feeStatus.fee_amount).toLocaleString()}
+                </Text>
+            )}
+        </View>
     );
+  };
+  
+  // If loading options initially, show a spinner
+  if (isFetchingOptions) {
+      return (
+        <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
+            <Text style={{ marginTop: 10, color: COLORS.textGrey }}>Fetching available classes...</Text>
+        </View>
+      );
+  }
+  
+  // If no options are returned (Admin has closed admissions or an error occurred)
+  if (options.length === 0) {
+      return (
+        <View style={[styles.container, { justifyContent: 'center', alignItems: 'center', padding: 40 }]}>
+            <Ionicons name="alert-circle-outline" size={50} color={COLORS.warning} />
+            <Text style={styles.headerTitle}>Admissions Closed</Text>
+            <Text style={{ textAlign: 'center', marginTop: 10, color: COLORS.textGrey }}>
+                {error || "The school has not made any classes available for application at this time."}
+            </Text>
+        </View>
+      );
   }
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
-          <Text style={styles.header}>Select {isUniversity ? 'Course' : 'Class'}</Text>
-          <Text style={styles.subHeader}>
-              Choose the academic level or course you wish to apply for at {school.name}.
-          </Text>
-
-          <View style={styles.content}>
-              <FlatList
-                data={options}
-                keyExtractor={(item) => item}
-                scrollEnabled={false} // Prevent inner scrolling
-                renderItem={({ item }) => (
-                  <TouchableOpacity 
-                    style={[
-                      styles.classCard, 
-                      selected === item && styles.classCardSelected
-                    ]}
-                    onPress={() => handleClassSelect(item)}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={{ color: COLORS.textDark, fontWeight: '600' }}>{item}</Text>
-                    {selected === item && (isCheckingFee
-                        ? <ActivityIndicator size="small" color={COLORS.primary} />
-                        : <Ionicons name="checkmark-circle" size={20} color={COLORS.primary} />
-                    )}
-                  </TouchableOpacity>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 20 }}>
+        <Text style={styles.header}>Select Class or Course</Text>
+        <Text style={styles.subHeader}>
+          Select the program you wish to apply for at {school.name}.
+        </Text>
+        
+        <View style={styles.content}>
+          <Text style={styles.label}>Available Options</Text>
+          <FlatList
+            data={options}
+            keyExtractor={(item) => item}
+            scrollEnabled={false} 
+            renderItem={({ item }) => (
+              <TouchableOpacity 
+                style={[
+                  styles.classCard, 
+                  selected === item && styles.classCardSelected
+                ]}
+                onPress={() => handleClassSelect(item)}
+                activeOpacity={0.8}
+              >
+                <Text style={{ color: COLORS.textDark, fontWeight: '600' }}>{item}</Text>
+                {selected === item && (isCheckingFee
+                    ? <ActivityIndicator size="small" color={COLORS.primary} />
+                    : <Ionicons name="checkmark-circle" size={20} color={COLORS.primary} />
                 )}
-              />
-          </View>
-          
-          <RenderFeeIndicator />
-          
+              </TouchableOpacity>
+            )}
+          />
+        </View>
+        
+        <RenderFeeIndicator />
+        
       </ScrollView>
 
       {/* Footer with Button */}
