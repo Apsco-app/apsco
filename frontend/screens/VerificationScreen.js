@@ -11,7 +11,9 @@ import {
   Alert,
   Keyboard,
 } from 'react-native';
-import { supabase } from '../src/config/supabase';
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { isSupabaseConfigured, supabase, supabaseConfigErrorMessage } from '../src/config/supabase';
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Animated, {
@@ -79,6 +81,10 @@ const VerificationScreen = () => {
   }, [resendTimer]);
 
   const sendOTP = async () => {
+    if (!isSupabaseConfigured) {
+      Alert.alert('Auth Configuration Error', supabaseConfigErrorMessage);
+      return;
+    }
     if (!contact) return Alert.alert("Error", "No contact found.");
     console.info(`[Verify] Requesting new OTP for: ${contact}`);
     setIsLoading(true);
@@ -150,6 +156,10 @@ const VerificationScreen = () => {
   };
 
   const handleVerify = async () => {
+    if (!isSupabaseConfigured) {
+      Alert.alert('Auth Configuration Error', supabaseConfigErrorMessage);
+      return;
+    }
     const enteredCode = code.join('');
     console.info(`[Verify] Initiating verification for code: ${enteredCode}`);
 

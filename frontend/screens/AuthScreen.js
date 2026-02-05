@@ -17,7 +17,7 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { supabase } from '../src/config/supabase';
+import { isSupabaseConfigured, supabase, supabaseConfigErrorMessage } from '../src/config/supabase';
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 
 // --- Brand Constants ---
@@ -114,11 +114,16 @@ export default function AuthScreen({ navigation }) {
   const slideAnim = useRef(new Animated.Value(20)).current;
 
   useEffect(() => {
-    console.info("[Auth] Initializing Google Sign-In with ClientID:", process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID);
-    GoogleSignin.configure({
-      webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-      offlineAccess: true,
-    });
+    const googleWebClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+    if (googleWebClientId) {
+      console.info("[Auth] Initializing Google Sign-In with ClientID:", googleWebClientId);
+      GoogleSignin.configure({
+        webClientId: googleWebClientId,
+        offlineAccess: true,
+      });
+    } else {
+      console.warn('[Auth] Missing EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID. Google login will be disabled.');
+    }
 
     Animated.parallel([
       Animated.timing(fadeAnim, { toValue: 1, duration: 800, useNativeDriver: true }),
@@ -169,14 +174,23 @@ export default function AuthScreen({ navigation }) {
   const passwordStrength = getPasswordStrength();
 
   const handleGoogleLogin = async () => {
+    const googleWebClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+    if (!googleWebClientId) {
+      Alert.alert('Google Login Error', 'Missing Google web client ID. Set EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID in your environment.');
+      return;
+    }
+    if (!isSupabaseConfigured) {
+      Alert.alert('Auth Configuration Error', supabaseConfigErrorMessage);
+      return;
+    }
     try {
       console.info("[Auth] Starting Google Login Flow...");
       setIsGoogleLoading(true);
       await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
       const response = await GoogleSignin.signIn();
-      console.info("[Auth] Google Sign-In response received", response.type);
+      console.info("[Auth] Google Sign-In response received");
 
-      const idToken = response.data?.idToken;
+      const idToken = response.idToken || response.data?.idToken;
 
       if (idToken) {
         console.info("[Auth] Token found, initiating Supabase login...");
@@ -193,9 +207,6 @@ export default function AuthScreen({ navigation }) {
         console.info("[Auth] Google Login Successful. Navigating to QuestionScreen.");
         setIsGoogleLoading(false);
         navigation.navigate('QuestionScreen');
-      } else if (response.type === 'cancelled') {
-        console.info("[Auth] Google Login Cancelled by User.");
-        setIsGoogleLoading(false);
       } else {
         console.error("[Auth] No ID token found in Google response.");
         throw new Error('No ID token found');
@@ -210,6 +221,10 @@ export default function AuthScreen({ navigation }) {
   };
 
   const handleAuth = async (isSignUp = false) => {
+    if (!isSupabaseConfigured) {
+      Alert.alert('Auth Configuration Error', supabaseConfigErrorMessage);
+      return;
+    }
     const input = isSignUp ? signUpCredential : credential;
     const isPhoneNumber = checkIsPhone(input);
     console.info(`[Auth] Starting ${isSignUp ? 'Sign Up' : 'Sign In'} for input: ${input}`);
