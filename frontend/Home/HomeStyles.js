@@ -1,29 +1,39 @@
-import { StyleSheet, Dimensions } from 'react-native';
+import { StyleSheet, Dimensions, Platform } from 'react-native';
 
 const { width } = Dimensions.get('window');
 
-// --- 1. ENHANCED COLOR PALETTE ---
+// --- PREMIUM BLUE DESIGN TOKENS ---
 export const COLORS = {
-  primary: '#1E88E5', // Blue
-  secondary: '#FFAB00', // Warning/Highlight (Yellow)
-  background: '#F8F9FE', // Modern Off-white for screen background
-  card: '#FFFFFF', // Pure White for cards
-  textDark: '#172B4D', // Dark Blue/Black for primary text
-  textGrey: '#7A869A', // Muted Grey for secondary details
-  success: '#36B37E', // Green for success
-  error: '#FF5630', // Red for errors/closed
-  warning: '#FFAB00', // Yellow/Orange
-  border: '#EBECF0', // Light grey for borders
+  primary: '#1E88E5', // Original corporate blue
+  primaryDark: '#1565C0',
+  primaryLight: '#E3F2FD', // Light blue for backgrounds
+  secondary: '#00897B', // Teal for verified badges
+  background: '#FFFFFF',
+  surface: '#FFFFFF',
+  surfaceAlt: '#F8FAFC', // Very subtle blue-grey
+  textTitle: '#1A1A2E', // Deep navy for headers
+  textBody: '#64748B', // Slate grey for body
+  border: '#E2E8F0',
+  success: '#10B981', // Green
+  error: '#EF4444',
+  overlay: 'rgba(0,0,0,0.4)',
 };
 
-// --- 2. UNIVERSAL SHADOW MIXIN ---
-const SHADOW = {
-  // Softer, deeper shadow for better "floating" effect
-  shadowColor: COLORS.textDark,
-  shadowOffset: { width: 0, height: 6 },
-  shadowOpacity: 0.1, 
-  shadowRadius: 12,
-  elevation: 8, // Higher elevation for Android
+// --- SOPHISTICATED SHADOWS ---
+const SHADOW_SM = {
+  shadowColor: '#1E88E5',
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.06,
+  shadowRadius: 4,
+  elevation: 2,
+};
+
+const SHADOW_MD = {
+  shadowColor: '#1E88E5',
+  shadowOffset: { width: 0, height: 8 },
+  shadowOpacity: 0.12,
+  shadowRadius: 16,
+  elevation: 6,
 };
 
 export default StyleSheet.create({
@@ -31,212 +41,374 @@ export default StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  container: {
-    paddingBottom: 120, // Space for bottom tab
-    paddingTop: 8,
-    paddingHorizontal: 0,
+
+  // --- HERO SECTION (Blue Gradient) ---
+  heroContainer: {
+    position: 'relative',
+    height: 380,
+    width: '100%',
+    justifyContent: 'flex-end',
+    paddingHorizontal: 24,
+    paddingBottom: 44,
   },
-  
-  // --- 3. ENHANCED TYPOGRAPHY & SPACING ---
+  heroGradient: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  heroContent: {
+    zIndex: 10,
+  },
+  heroBadge: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 24,
+    alignSelf: 'flex-start',
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.3)',
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  heroBadgeText: {
+    color: '#FFF',
+    fontWeight: '600',
+    fontSize: 13,
+    letterSpacing: 0.3,
+  },
+  heroTitle: {
+    fontSize: 32,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    marginBottom: 12,
+    lineHeight: 40,
+    letterSpacing: -0.5,
+  },
+  heroSubtitle: {
+    fontSize: 16,
+    color: 'rgba(255,255,255,0.9)',
+    marginBottom: 28,
+    lineHeight: 24,
+    maxWidth: '95%',
+  },
+
+  // --- FLOATING SEARCH BAR (Airbnb-Style: Search is the Hero) ---
+  searchContainer: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 40,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    ...SHADOW_MD,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+  },
+  searchIconContainer: {
+    width: 52,
+    height: 52,
+    backgroundColor: COLORS.primary,
+    borderRadius: 26,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  searchInputContainer: {
+    flex: 1,
+    paddingHorizontal: 16,
+  },
+  searchLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.textTitle,
+  },
+  searchPlaceholder: {
+    fontSize: 14,
+    color: COLORS.textBody,
+    marginTop: 2,
+  },
+  filterButton: {
+    backgroundColor: COLORS.surfaceAlt,
+    borderRadius: 26,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+
+  // --- SECTIONS ---
+  section: {
+    marginTop: 32,
+    paddingHorizontal: 24,
+  },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    marginTop: 30, // Increased vertical space
-    marginBottom: 12,
+    alignItems: 'flex-end',
+    marginBottom: 20,
   },
   sectionTitle: {
-    fontSize: 24, // Larger, more impactful title
-    fontWeight: '800', // Heavier weight
-    color: COLORS.textDark,
+    fontSize: 22,
+    fontWeight: '700',
+    color: COLORS.textTitle,
+    letterSpacing: -0.3,
   },
-  linkText: {
-    color: COLORS.primary,
-    fontWeight: '700', // Stronger link text
+  sectionSubtitle: {
     fontSize: 14,
+    color: COLORS.textBody,
+    marginTop: 4,
   },
-  
-  // --- 4. SEARCH BAR IMPROVEMENTS ---
-  searchContainer: {
-    paddingHorizontal: 20,
-    marginTop: 16,
-    marginBottom: 10, // Added space below search
-  },
-  searchBar: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.card, // Pure white background
-    paddingHorizontal: 16,
-    height: 56, // Slightly taller for better touch target
-    borderRadius: 16,
-    alignItems: 'center',
-    ...SHADOW, // Apply defined shadow
-  },
-  input: {
-    flex: 1,
-    marginLeft: 12,
-    fontSize: 16, // Slightly larger input text
-    color: COLORS.textDark,
-  },
-  filterBtn: {
-    padding: 10,
-    backgroundColor: COLORS.background, // Use light background for filter button
-    borderRadius: 12, // Matching search bar radius
-    marginLeft: 8,
-  },
-  
-  // Layouts
-  horizontalList: {
-    paddingLeft: 20,
-    paddingRight: 10,
-    paddingTop: 8,
-  },
-  
-  // --- MODAL (No major changes needed yet) ---
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    justifyContent: 'flex-end',
-  },
-  modalContent: {
-    backgroundColor: COLORS.card,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 24,
-    minHeight: 450,
-  },
-  modalTitle: {
-    fontSize: 22, // Slightly larger modal title
-    fontWeight: 'bold',
-    marginBottom: 20,
-    color: COLORS.textDark,
-  },
-  filterLabel: {
+  seeAllText: {
     fontSize: 14,
-    fontWeight: '700', // Heavier label
-    marginTop: 16,
-    marginBottom: 8,
-    color: COLORS.textDark, // Darker color for importance
-  },
-  chipContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  chip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: COLORS.border,
-    marginRight: 8,
-    marginBottom: 8,
-  },
-  chipActive: {
-    backgroundColor: COLORS.primary,
-  },
-  chipText: {
-    color: COLORS.textDark,
     fontWeight: '600',
-  },
-  chipTextActive: {
-    color: COLORS.card,
+    color: COLORS.primary,
   },
 
-  // --- SLIDESHOW IMPROVEMENTS ---
-  slideshowCard: {
-    width: width - 40,
-    marginHorizontal: 20,
-    height: 190, // Slightly taller
-    borderRadius: 20, // Increased radius
+  // --- RICH CARDS (Content-First: Cards Feel Rich) ---
+  card: {
+    width: width * 0.80,
+    marginRight: 16,
+    borderRadius: 16,
+    backgroundColor: COLORS.surface,
+    ...SHADOW_SM,
+    marginBottom: 8,
     overflow: 'hidden',
-    ...SHADOW, // Apply shadow for depth
   },
-  slideshowImage: {
+  cardImageContainer: {
+    height: 200,
+    backgroundColor: COLORS.primaryLight,
+    position: 'relative',
+  },
+  cardImage: {
     width: '100%',
     height: '100%',
+    resizeMode: 'cover',
+  },
+  cardImagePlaceholder: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  slideshowOverlay: {
+  cardOverlay: {
     position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    padding: 20,
-    backgroundColor: 'rgba(0,0,0,0.5)', // Slightly more opaque overlay
+    top: 12,
+    left: 12,
+    flexDirection: 'row',
+    gap: 8,
   },
-  slideshowBadge: {
-    color: COLORS.secondary, // Use a highlight color
+  verifiedBadge: {
+    backgroundColor: COLORS.secondary,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  verifiedText: {
+    color: '#FFF',
     fontSize: 11,
-    fontWeight: '900',
-    marginBottom: 5,
+    fontWeight: '700',
+    marginLeft: 4,
   },
-  slideshowTitle: {
-    color: COLORS.card,
-    fontSize: 20, // Larger title
-    fontWeight: 'bold',
+  openBadge: {
+    backgroundColor: COLORS.success,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
   },
-  slideshowSub: {
-    color: COLORS.border,
+  openBadgeText: {
+    color: '#FFF',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  cardContent: {
+    padding: 16,
+  },
+  cardTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.textTitle,
+    marginBottom: 8,
+  },
+  cardDetailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  cardDetailText: {
+    fontSize: 14,
+    color: COLORS.textBody,
+    marginLeft: 8,
+  },
+  cardFooter: {
+    marginTop: 12,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  cardTypeTag: {
+    backgroundColor: COLORS.primaryLight,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  cardTypeText: {
+    color: COLORS.primary,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  cardAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  cardActionText: {
+    color: COLORS.primary,
+    fontWeight: '600',
+    fontSize: 14,
+    marginRight: 4,
+  },
+
+  // --- HOW IT WORKS (Every Section Answers a Question) ---
+  howToContainer: {
+    backgroundColor: COLORS.surfaceAlt,
+    paddingVertical: 40,
+    marginTop: 32,
+    paddingHorizontal: 24,
+  },
+  stepCard: {
+    flexDirection: 'row',
+    marginBottom: 28,
+    alignItems: 'flex-start',
+  },
+  stepNumber: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: COLORS.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  stepNumberText: {
+    color: '#FFF',
+    fontWeight: '800',
     fontSize: 14,
   },
-  dotContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginTop: 12,
-  },
-  dot: {
-    height: 8,
-    width: 8, // Initial width
-    borderRadius: 4,
-    backgroundColor: COLORS.textGrey, // Muted default dot
-    marginHorizontal: 4,
-  },
-  // We rely on animated width/color in HomeScreen for the active dot
-
-  // --- VIDEO SPOTLIGHT IMPROVEMENTS ---
-  videoCard: {
-    marginHorizontal: 20,
-    height: 220, // Taller card
-    borderRadius: 20,
-    backgroundColor: '#000',
-    overflow: 'hidden',
-    marginTop: 15,
-    ...SHADOW, // Apply shadow
-  },
-  videoThumbnail: {
+  stepContent: {
     flex: 1,
-    backgroundColor: '#37474F',
-    justifyContent: 'center',
+  },
+  stepTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.textTitle,
+    marginBottom: 6,
+  },
+  stepDesc: {
+    fontSize: 14,
+    color: COLORS.textBody,
+    lineHeight: 22,
+  },
+
+  // --- SOCIAL PROOF (Nothing Looks Unfinished) ---
+  socialProofContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingVertical: 32,
+    marginVertical: 32,
+    marginHorizontal: 24,
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: 16,
+  },
+  statItem: {
     alignItems: 'center',
   },
-  playButton: {
+  statNumber: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: COLORS.primary,
+  },
+  statLabel: {
+    fontSize: 12,
+    color: COLORS.textBody,
+    marginTop: 6,
+    fontWeight: '600',
+  },
+
+  // --- CTA BUTTON ---
+  ctaButton: {
+    backgroundColor: COLORS.primary,
+    paddingVertical: 18,
+    borderRadius: 14,
+    alignItems: 'center',
+    marginHorizontal: 24,
+    marginBottom: 24,
+    ...SHADOW_SM,
+  },
+  ctaButtonText: {
+    color: '#FFF',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  ctaButtonSecondary: {
+    backgroundColor: 'transparent',
+    paddingVertical: 16,
+    borderRadius: 14,
+    alignItems: 'center',
+    marginHorizontal: 24,
+    marginBottom: 40,
+    borderWidth: 2,
+    borderColor: COLORS.primary,
+  },
+  ctaButtonSecondaryText: {
+    color: COLORS.primary,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+
+  // --- SCROLL CONTAINER ---
+  scrollContent: {
+    paddingBottom: 100,
+  },
+
+  // --- EMPTY STATE (Nothing Looks Unfinished) ---
+  emptyCard: {
+    width: width * 0.80,
+    height: 280,
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+    padding: 24,
+  },
+  emptyIcon: {
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: 'rgba(30, 136, 229, 0.9)', // More opaque background
+    backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 3,
-    borderColor: COLORS.card,
+    marginBottom: 16,
   },
-  videoOverlay: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    padding: 15,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    backgroundColor: 'rgba(0,0,0,0.6)', // More opaque overlay
-  },
-  videoText: {
-    color: COLORS.card,
+  emptyTitle: {
+    fontSize: 18,
     fontWeight: '700',
-    fontSize: 14,
+    color: COLORS.textTitle,
+    marginBottom: 8,
+    textAlign: 'center',
   },
-  videoDuration: {
-    color: COLORS.card,
-    fontSize: 12,
-    opacity: 0.8,
+  emptyText: {
+    fontSize: 14,
+    color: COLORS.textBody,
+    textAlign: 'center',
+    lineHeight: 22,
+  },
+
+  // --- SKELETON LOADER ---
+  skeleton: {
+    backgroundColor: COLORS.border,
+    borderRadius: 8,
   },
 });

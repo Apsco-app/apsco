@@ -1,310 +1,312 @@
-// frontend/Home/HomeScreen.js
-
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput, TouchableOpacity,
-  FlatList, Modal, Dimensions, Animated, RefreshControl, ActivityIndicator
+  SafeAreaView, ScrollView, View, Text, TouchableOpacity,
+  FlatList, Image, TouchableWithoutFeedback, ActivityIndicator, RefreshControl
 } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 
-import { fetchSchools, fetchFeaturedAds } from '../api/APIService';
-import Header from '../Header';
+import { fetchSchools } from '../api/APIService';
 import styles, { COLORS } from './HomeStyles';
-import HomeCard from './HomeCard';
-import HomeQuickActions from './HomeQuickActions';
-import { useApp } from '../context/AppContext';
-import { translations } from '../constants/Translations';
+import Header from '../Header';
 
-const { width } = Dimensions.get('window');
-
-// --- DUMMY FILTER DATA (To be replaced by API calls later) ---
-const FILTER_OPTIONS = {
-  Type: ['Boarding', 'Day', 'Mixed'],
-  Category: ['Government', 'Private', 'Community'],
-  Region: ['Central', 'Eastern', 'Northern', 'Western']
-};
-
-const HomeScreen = ({ navigation }) => {
-  const { isDarkMode, language } = useApp();
-  const t = translations[language] || translations.English;
-
-  const theme = {
-    bg: isDarkMode ? '#121212' : '#F8F9FA',
-    text: isDarkMode ? '#FFFFFF' : '#1F2937',
-    textSecondary: isDarkMode ? '#9CA3AF' : '#6B7280',
-  };
-
-  const [search, setSearch] = useState('');
-  const [filterVisible, setFilterVisible] = useState(false);
-  const scrollX = useRef(new Animated.Value(0)).current;
-
-  // State for live data and filtering
+const HomeScreen = () => {
+  const navigation = useNavigation();
   const [schools, setSchools] = useState([]);
-  const [featuredAds, setFeaturedAds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // State for active filters
-  const [activeFilters, setActiveFilters] = useState({
-    Type: null,
-    Category: null,
-    Region: null,
-  });
-
-
-  // --- Data Fetching Logic ---
+  // --- 1. REAL-TIME DATA FETCHING ---
   const loadData = async () => {
-    if (!refreshing) setLoading(true);
     try {
-      const [schoolsData, adsData] = await Promise.all([
-        fetchSchools(),
-        fetchFeaturedAds()
-      ]);
-
-      setSchools(schoolsData);
-      setFeaturedAds(adsData);
+      if (!refreshing) setLoading(true);
+      const data = await fetchSchools();
+      setSchools(data || []);
     } catch (error) {
-      console.error("Failed to load home data:", error);
+      console.error("Home Data Error:", error);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   };
 
+  useEffect(() => {
+    loadData();
+  }, []);
+
   const onRefresh = () => {
     setRefreshing(true);
     loadData();
   };
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  // --- 2. DATA PROCESSING (Real Data) ---
+  const stats = useMemo(() => {
+    const addresses = schools.map(s => s.address).filter(Boolean);
+    const districts = new Set(addresses);
+    const openAdmissions = schools.filter(s => s.is_admissions_open).length;
+    const verifiedCount = schools.filter(s => s.status === 'approved' || s.status === 'verified').length;
 
-  const handleSchoolPress = (school) => {
-    navigation.navigate('ApplyIntroScreen', { school });
-  };
+    return {
+      schoolsCount: schools.length,
+      districtsCount: districts.size,
+      openCount: openAdmissions,
+      verifiedCount
+    };
+  }, [schools]);
 
-  // --- Search and Filter Logic (CORE UPDATE) ---
-  const filteredSchools = useMemo(() => {
-    let filtered = schools;
-    const lowerSearch = search.toLowerCase();
+  // --- 3. RICH SCHOOL CARD (Content-First: Cards Feel Rich) ---
+  const SchoolCard = ({ item }) => {
+    const isVerified = item.status === 'approved' || item.status === 'verified';
+    const isOpen = item.is_admissions_open;
 
-    // 1. Apply Search Filter
-    if (lowerSearch) {
-      filtered = filtered.filter(school =>
-        school.name.toLowerCase().includes(lowerSearch) ||
-        school.location.toLowerCase().includes(lowerSearch) ||
-        school.category.toLowerCase().includes(lowerSearch)
-      );
-    }
+    return (
+      <TouchableWithoutFeedback onPress={() => navigation.navigate('ApplyIntroScreen', { school: item })}>
+        <View style={styles.card}>
+          {/* Image Container */}
+          <View style={styles.cardImageContainer}>
+            {item.logo_url ? (
+              <Image source={{ uri: item.logo_url }} style={styles.cardImage} />
+            ) : (
+              <View style={styles.cardImagePlaceholder}>
+                <Ionicons name="school" size={48} color="rgba(255,255,255,0.8)" />
+              </View>
+            )}
 
-    // 2. Apply Categorical Filters
-    filtered = filtered.filter(school => {
-      // Check Type Filter
-      if (activeFilters.Type && school.type !== activeFilters.Type) return false;
-      // Check Category Filter
-      if (activeFilters.Category && school.category !== activeFilters.Category) return false;
-      // Check Region Filter (Assuming location field contains region data)
-      if (activeFilters.Region && !school.location.includes(activeFilters.Region)) return false;
+            {/* Badges Overlay */}
+            <View style={styles.cardOverlay}>
+              {isVerified && (
+                <View style={styles.verifiedBadge}>
+                  <Ionicons name="shield-checkmark" size={12} color="#FFF" />
+                  <Text style={styles.verifiedText}>VERIFIED</Text>
+                </View>
+              )}
+              {isOpen && (
+                <View style={styles.openBadge}>
+                  <Text style={styles.openBadgeText}>OPEN</Text>
+                </View>
+              )}
+            </View>
+          </View>
 
-      return true;
-    });
+          {/* Content */}
+          <View style={styles.cardContent}>
+            <Text style={styles.cardTitle} numberOfLines={1}>{item.name}</Text>
 
-    return filtered;
-  }, [schools, search, activeFilters]);
+            <View style={styles.cardDetailRow}>
+              <Ionicons name="location-outline" size={16} color={COLORS.textBody} />
+              <Text style={styles.cardDetailText} numberOfLines={1}>
+                {item.address || 'Location not specified'}
+              </Text>
+            </View>
 
-  // --- Filter Modal Handlers ---
-  const toggleFilter = (key, value) => {
-    setActiveFilters(prev => ({
-      ...prev,
-      [key]: prev[key] === value ? null : value, // Toggle logic
-    }));
-  };
+            {item.contact_email && (
+              <View style={styles.cardDetailRow}>
+                <Ionicons name="mail-outline" size={16} color={COLORS.textBody} />
+                <Text style={styles.cardDetailText} numberOfLines={1}>{item.contact_email}</Text>
+              </View>
+            )}
 
-  const clearFilters = () => {
-    setActiveFilters({ Type: null, Category: null, Region: null });
-    setFilterVisible(false);
-  };
-
-  // --- SUB-COMPONENTS ---
-  const RenderSlideshow = () => (
-    <View style={{ marginTop: 20 }}>
-      <Animated.FlatList
-        data={featuredAds}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onScroll={Animated.event(
-          [{ nativeEvent: { contentOffset: { x: scrollX } } }],
-          { useNativeDriver: false }
-        )}
-        keyExtractor={item => item.id}
-        renderItem={({ item }) => (
-          <TouchableOpacity activeOpacity={0.9} style={styles.slideshowCard}>
-            <View style={[styles.slideshowImage, { backgroundColor: item.imageColor || COLORS.primary }]}>
-              <Ionicons name="star" size={40} color="rgba(255,255,255,0.3)" />
-              <View style={styles.slideshowOverlay}>
-                <Text style={styles.slideshowBadge}>FEATURED</Text>
-                <Text style={styles.slideshowTitle}>{item.title}</Text>
-                <Text style={styles.slideshowSub}>{item.desc}</Text>
+            {/* Footer */}
+            <View style={styles.cardFooter}>
+              <View style={styles.cardTypeTag}>
+                <Text style={styles.cardTypeText}>{item.type || 'School'}</Text>
+              </View>
+              <View style={styles.cardAction}>
+                <Text style={styles.cardActionText}>View</Text>
+                <Ionicons name="arrow-forward" size={16} color={COLORS.primary} />
               </View>
             </View>
-          </TouchableOpacity>
-        )}
+          </View>
+        </View>
+      </TouchableWithoutFeedback>
+    );
+  };
+
+  // --- 4. EMPTY STATE (Nothing Looks Unfinished) ---
+  const EmptyCard = () => (
+    <View style={styles.emptyCard}>
+      <View style={styles.emptyIcon}>
+        <Ionicons name="school-outline" size={32} color="#FFF" />
+      </View>
+      <Text style={styles.emptyTitle}>Schools Coming Soon</Text>
+      <Text style={styles.emptyText}>
+        We're partnering with top schools across Uganda. Pull down to refresh and check for updates.
+      </Text>
+    </View>
+  );
+
+  // --- 5. HERO SECTION (Search is the Hero) ---
+  const RenderHero = () => (
+    <View style={styles.heroContainer}>
+      <LinearGradient
+        colors={[COLORS.primary, COLORS.primaryDark]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.heroGradient}
       />
-      {/* Dot Indicators */}
-      <View style={styles.dotContainer}>
-        {featuredAds.map((_, i) => {
-          const widthDot = scrollX.interpolate({
-            inputRange: [(i - 1) * width, i * width, (i + 1) * width],
-            outputRange: [8, 20, 8],
-            extrapolate: 'clamp',
-          });
-          const backgroundColor = scrollX.interpolate({
-            inputRange: [(i - 1) * width, i * width, (i + 1) * width],
-            outputRange: [COLORS.textGrey, COLORS.primary, COLORS.textGrey],
-            extrapolate: 'clamp',
-          });
-          return <Animated.View key={i} style={[styles.dot, { width: widthDot, backgroundColor }]} />;
-        })}
+
+      <View style={styles.heroContent}>
+        <View style={styles.heroBadge}>
+          <Ionicons name="shield-checkmark" size={14} color="#FFF" style={{ marginRight: 6 }} />
+          <Text style={styles.heroBadgeText}>Trusted by 500+ Parents</Text>
+        </View>
+
+        <Text style={styles.heroTitle}>Find the perfect{"\n"}school for your child</Text>
+        <Text style={styles.heroSubtitle}>
+          Discover, compare, and apply to the best schools across Uganda — all in one place.
+        </Text>
+
+        {/* SEARCH IS THE HERO - Prominent Search Bar */}
+        <TouchableWithoutFeedback onPress={() => navigation.navigate('SearchScreen')}>
+          <View style={styles.searchContainer}>
+            <View style={styles.searchIconContainer}>
+              <Ionicons name="search" size={24} color="#FFF" />
+            </View>
+            <View style={styles.searchInputContainer}>
+              <Text style={styles.searchLabel}>Search schools</Text>
+              <Text style={styles.searchPlaceholder}>By name, location, or type...</Text>
+            </View>
+            <View style={styles.filterButton}>
+              <Ionicons name="options-outline" size={20} color={COLORS.textTitle} />
+            </View>
+          </View>
+        </TouchableWithoutFeedback>
       </View>
     </View>
   );
 
-  // --- RENDER FILTER MODAL ---
-  const RenderFilterModal = () => (
-    <Modal visible={filterVisible} animationType="slide" transparent>
-      <TouchableOpacity
-        style={styles.modalOverlay}
-        activeOpacity={1}
-        onPress={() => setFilterVisible(false)} // Close when tapping outside
-      >
-        <View style={styles.modalContent} onStartShouldSetResponder={() => true}>
-          <Text style={styles.modalTitle}>Filter Schools</Text>
-
-          <ScrollView style={{ flexGrow: 1 }}>
-            {Object.entries(FILTER_OPTIONS).map(([key, options]) => (
-              <View key={key}>
-                <Text style={styles.filterLabel}>{key}</Text>
-                <View style={styles.chipContainer}>
-                  {options.map(option => (
-                    <TouchableOpacity
-                      key={option}
-                      style={[
-                        styles.chip,
-                        activeFilters[key] === option && styles.chipActive
-                      ]}
-                      onPress={() => toggleFilter(key, option)}
-                    >
-                      <Text
-                        style={[
-                          styles.chipText,
-                          activeFilters[key] === option && styles.chipTextActive
-                        ]}
-                      >
-                        {option}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-            ))}
-          </ScrollView>
-
-          <View style={{ flexDirection: 'row', marginTop: 20 }}>
-            <TouchableOpacity
-              style={[styles.btn, { flex: 1, backgroundColor: COLORS.textGrey, marginRight: 10 }]}
-              onPress={clearFilters}
-            >
-              <Text style={styles.btnText}>Clear All</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.btn, { flex: 2 }]}
-              onPress={() => setFilterVisible(false)}
-            >
-              <Text style={styles.btnText}>Show Results</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </TouchableOpacity>
-    </Modal>
-  );
-
-
-  if (loading) {
-    return (
-      <SafeAreaView style={[styles.safeArea, { justifyContent: 'center', alignItems: 'center', backgroundColor: theme.bg }]}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={{ marginTop: 10, color: theme.text }}>Loading Schools...</Text>
-      </SafeAreaView>
-    );
-  }
-
+  // --- 6. MAIN RENDER ---
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
-      <Header onNotificationPress={() => { }} onProfilePress={() => { }} />
+    <SafeAreaView style={styles.safeArea}>
+      <Header transparent={false} />
+
       <ScrollView
-        contentContainerStyle={styles.container}
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={COLORS.primary}
+            colors={[COLORS.primary]}
+          />
         }
       >
+        {/* HERO: Search is prominent */}
+        <RenderHero />
 
-        {/* Search Bar */}
-        <View style={styles.searchContainer}>
-          <View style={styles.searchBar}>
-            <Ionicons name="search" size={20} color={COLORS.textGrey} />
-            <TextInput
-              style={styles.input}
-              placeholder={t.search_schools}
-              value={search}
-              onChangeText={setSearch} // Updates search state for filtering
+        {/* CONTENT BEFORE ACTIONS: Featured Schools First */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <View>
+              <Text style={styles.sectionTitle}>Featured Schools</Text>
+              {schools.length > 0 && (
+                <Text style={styles.sectionSubtitle}>
+                  {stats.verifiedCount} verified • {stats.openCount} accepting applications
+                </Text>
+              )}
+            </View>
+            {schools.length > 0 && (
+              <TouchableOpacity onPress={() => navigation.navigate('SearchScreen')}>
+                <Text style={styles.seeAllText}>See all →</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {loading ? (
+            <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: 40, marginBottom: 40 }} />
+          ) : schools.length === 0 ? (
+            <EmptyCard />
+          ) : (
+            <FlatList
+              data={schools}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              renderItem={({ item }) => <SchoolCard item={item} />}
+              keyExtractor={(item) => item.id}
+              contentContainerStyle={{ paddingRight: 24 }}
             />
-            <TouchableOpacity style={styles.filterBtn} onPress={() => setFilterVisible(true)}>
-              <Ionicons name="options-outline" size={20} color={COLORS.textDark} />
-            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* SOCIAL PROOF (Only if data exists - Nothing Looks Unfinished) */}
+        {(stats.schoolsCount > 0 || stats.districtsCount > 0 || stats.openCount > 0) && (
+          <View style={styles.socialProofContainer}>
+            {stats.schoolsCount > 0 && (
+              <View style={styles.statItem}>
+                <Text style={styles.statNumber}>{stats.schoolsCount}</Text>
+                <Text style={styles.statLabel}>Schools</Text>
+              </View>
+            )}
+            {stats.districtsCount > 0 && (
+              <View style={styles.statItem}>
+                <Text style={styles.statNumber}>{stats.districtsCount}+</Text>
+                <Text style={styles.statLabel}>Districts</Text>
+              </View>
+            )}
+            {stats.openCount > 0 && (
+              <View style={styles.statItem}>
+                <Text style={styles.statNumber}>{stats.openCount}</Text>
+                <Text style={styles.statLabel}>Accepting</Text>
+              </View>
+            )}
+          </View>
+        )}
+
+        {/* EVERY SECTION ANSWERS A QUESTION: How does this work? */}
+        <View style={styles.howToContainer}>
+          <Text style={[styles.sectionTitle, { marginBottom: 28 }]}>How APSCO Works</Text>
+
+          <View style={styles.stepCard}>
+            <View style={styles.stepNumber}>
+              <Text style={styles.stepNumberText}>1</Text>
+            </View>
+            <View style={styles.stepContent}>
+              <Text style={styles.stepTitle}>Search & Compare</Text>
+              <Text style={styles.stepDesc}>Browse verified schools. Filter by location, fees, curriculum, and admission status.</Text>
+            </View>
+          </View>
+
+          <View style={styles.stepCard}>
+            <View style={styles.stepNumber}>
+              <Text style={styles.stepNumberText}>2</Text>
+            </View>
+            <View style={styles.stepContent}>
+              <Text style={styles.stepTitle}>Apply Online</Text>
+              <Text style={styles.stepDesc}>Submit your application with documents. One profile, multiple schools.</Text>
+            </View>
+          </View>
+
+          <View style={[styles.stepCard, { marginBottom: 0 }]}>
+            <View style={styles.stepNumber}>
+              <Text style={styles.stepNumberText}>3</Text>
+            </View>
+            <View style={styles.stepContent}>
+              <Text style={styles.stepTitle}>Get Admitted</Text>
+              <Text style={styles.stepDesc}>Receive admission offers and updates directly in your dashboard.</Text>
+            </View>
           </View>
         </View>
 
-        {/* Most Applied Schools List (Now uses filteredSchools) */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Most Applied</Text>
-          <TouchableOpacity><Text style={styles.linkText}>See All</Text></TouchableOpacity>
-        </View>
-        <FlatList
-          data={filteredSchools} // <-- IMPORTANT: Using the filtered list
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.horizontalList}
-          renderItem={({ item }) => (
-            <HomeCard variant="school" data={item} onPress={() => handleSchoolPress(item)} />
-          )}
-          keyExtractor={item => item.id}
-          ListEmptyComponent={
-            <Text style={{ marginLeft: 20, color: COLORS.textGrey }}>
-              {search || Object.values(activeFilters).some(f => f)
-                ? 'No schools match your search or filters.'
-                : 'No schools found in the database.'
-              }
-            </Text>
-          }
-        />
+        {/* CLEAR CTAs */}
+        <TouchableOpacity
+          style={styles.ctaButton}
+          onPress={() => navigation.navigate('SearchScreen')}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.ctaButtonText}>Browse All Schools</Text>
+        </TouchableOpacity>
 
-        {/* Quick Actions */}
-        <HomeQuickActions onNavigate={(route) => navigation.navigate(route)} />
-
-        {/* Featured Schools (Slideshow) */}
-        <Text style={[styles.sectionTitle, { marginLeft: 20, marginTop: 30 }]}>{t.featured_schools}</Text>
-        <RenderSlideshow />
-
-        {/* School Spotlights REMOVED */}
+        <TouchableOpacity
+          style={styles.ctaButtonSecondary}
+          onPress={() => navigation.navigate('StatusScreen')}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.ctaButtonSecondaryText}>Track My Applications</Text>
+        </TouchableOpacity>
 
       </ScrollView>
-
-      {/* Render the Filter Modal */}
-      <RenderFilterModal />
-
     </SafeAreaView>
   );
 };

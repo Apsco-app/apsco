@@ -12,6 +12,7 @@ import { ApplyIntroScreen, SelectClassOrCourse, DocumentUploadScreen, ReviewAndS
 import { SettingsScreen, AccountSettings, LegalSupport, PreferenceSettings, SecuritySettings } from '../Settings/index';
 import PayFeesScreen from '../PayFees/PayFeesScreen';
 import { ProfileScreen, PreferencesScreen, ProfileComponents, SecurityScreen, EditProfileScreen } from '../Profile/index';
+import SearchScreen from '../screens/SearchScreen';
 
 
 const Stack = createNativeStackNavigator();
@@ -58,6 +59,9 @@ export default function AppNavigator() {
           <Stack.Screen name="EditProfile" component={EditProfileScreen} />
           <Stack.Screen name="Preferences" component={PreferencesScreen} />
           <Stack.Screen name="Security" component={SecurityScreen} />
+
+          {/* Search Screen */}
+          <Stack.Screen name="SearchScreen" component={SearchScreen} />
 
         </Stack.Navigator>
       </NavigationContainer>

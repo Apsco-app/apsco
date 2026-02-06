@@ -37,13 +37,15 @@ class PaymentRequest(BaseModel):
 
 class ApplicationSubmission(BaseModel):
     school_id: str
-    applicant_name: str
-    target_grade: str
-    guardian_email: Optional[str] = None
-    guardian_phone: Optional[str] = None
-    is_fee_required: bool
-    is_fee_paid: bool
-    document_verified: bool
+    class_id: str
+    full_name: str
+    date_of_birth: Optional[str] = None
+    gender: Optional[str] = None
+    former_school: Optional[str] = None
+    student_email: Optional[str] = None
+    phone: Optional[str] = None
+    aggregates: Optional[dict] = None
+    documents: Optional[dict] = None
 
 class FeeCheckResponse(BaseModel):
     is_active: bool
@@ -53,18 +55,25 @@ class FeeCheckResponse(BaseModel):
 class School(BaseModel):
     id: str
     name: str 
-    location: Optional[str] = "Uganda"
-    type: Optional[str] = "Mixed"
-    tuition: Optional[str] = "Contact for fees"
-    isOpen: bool = True
-    category: Optional[str] = "Day/Boarding"
-    image_url: Optional[str] = None
+    address: Optional[str] = None
+    type: Optional[str] = None
+    phone: Optional[str] = None
+    contact_email: Optional[str] = None
+    logo_url: Optional[str] = None
+    status: Optional[str] = "pending"
+    is_admissions_open: bool = False
 
 class Ad(BaseModel):
     id: str
     title: str
     desc: str
     imageColor: Optional[str] = '#1E88E5'
+
+class HomeStats(BaseModel):
+    total_schools: int
+    open_admissions: int
+    districts: int
+
 
 # =========================================================
 # === IMAGE VERIFICATION LOGIC ===
@@ -141,12 +150,16 @@ def analyze_layout(img):
 # =========================================================
 
 @app.get("/api/v1/schools", response_model=List[School])
-async def get_schools(category: str = Query(None)):
+async def get_schools(status: str = Query(None)):
+    """
+    Fetch schools from the 'schools' table.
+    Maps database columns to the frontend-expected format.
+    """
     try:
-        query = supabase.table('registered_schools').select('*')
+        query = supabase.table('schools').select('*')
 
-        if category:
-            query = query.eq('category', category)
+        if status:
+            query = query.eq('status', status)
 
         response = query.execute()
 
@@ -154,12 +167,14 @@ async def get_schools(category: str = Query(None)):
         for item in response.data:
             cleaned_data.append({
                 "id": str(item.get("id")),
-                "name": item.get("school_name", "Unknown School"),
-                "location": item.get("location", "Uganda"),
-                "type": item.get("school_type", "Mixed"), 
-                "tuition": item.get("tuition_range", "Contact for fees"),
-                "isOpen": item.get("is_open", True),
-                "category": item.get("category", "Boarding")
+                "name": item.get("name", "Unknown School"),
+                "address": item.get("address"),
+                "type": item.get("type"),
+                "phone": item.get("phone") or item.get("phone_number"),
+                "contact_email": item.get("contact_email"),
+                "logo_url": item.get("logo_url"),
+                "status": item.get("status", "pending"),
+                "is_admissions_open": item.get("is_admissions_open", False),
             })
 
         return cleaned_data
@@ -169,13 +184,57 @@ async def get_schools(category: str = Query(None)):
         return []
 
 
+@app.get("/api/v1/stats", response_model=HomeStats)
+async def get_home_stats():
+    """
+    Get aggregated stats for the homepage.
+    """
+    try:
+        # Get all schools
+        schools_response = supabase.table('schools').select('id, address, is_admissions_open').execute()
+        schools = schools_response.data or []
+        
+        total_schools = len(schools)
+        open_admissions = sum(1 for s in schools if s.get('is_admissions_open'))
+        
+        # Count unique districts from addresses
+        addresses = [s.get('address') for s in schools if s.get('address')]
+        districts = len(set(addresses))
+        
+        return HomeStats(
+            total_schools=total_schools,
+            open_admissions=open_admissions,
+            districts=districts
+        )
+    except Exception as e:
+        print(f"Error fetching stats: {e}")
+        return HomeStats(total_schools=0, open_admissions=0, districts=0)
+
+
 @app.get("/api/v1/ads", response_model=List[Ad])
 async def get_ads():
+    """
+    Fetch featured ads. Currently returns static data.
+    Could be connected to an 'ads' table in the future.
+    """
     return [
         {"id": "1", "title": "Uganda Martyrs SS", "desc": "Admissions Open", "imageColor": "#1A237E"},
         {"id": "2", "title": "Taibah International", "desc": "Early Bird Discount", "imageColor": "#004D40"},
         {"id": "3", "title": "Hillside Primary", "desc": "Top Performance", "imageColor": "#3E2723"}
     ]
+
+
+@app.get("/api/v1/classes/{school_id}")
+async def get_school_classes(school_id: str):
+    """
+    Fetch classes for a specific school.
+    """
+    try:
+        response = supabase.table('classes').select('*').eq('school_id', school_id).execute()
+        return response.data or []
+    except Exception as e:
+        print(f"Error fetching classes: {e}")
+        return []
 
 
 @app.get("/api/v1/fees/check", response_model=FeeCheckResponse)
@@ -206,29 +265,29 @@ async def check_class_admission_fee(
 
 @app.post("/api/v1/applications/submit", status_code=201)
 async def submit_application(data: ApplicationSubmission):
-
-    if not data.document_verified:
-        raise HTTPException(status_code=400, detail="Document verification required.")
-
-    if data.is_fee_required and not data.is_fee_paid:
-        raise HTTPException(status_code=400, detail="Payment required.")
-
+    """
+    Submit a new application to the 'applicants' table.
+    Uses the correct column names from the database schema.
+    """
     applicant_data = {
-        "id": str(uuid.uuid4()),
         "school_id": data.school_id,
-        "name": data.applicant_name,
-        "class_applying_for": data.target_grade,
+        "class_id": data.class_id,
+        "full_name": data.full_name,
+        "date_of_birth": data.date_of_birth,
+        "gender": data.gender,
+        "former_school": data.former_school,
+        "student_email": data.student_email,
+        "phone": data.phone,
+        "aggregates": data.aggregates,
+        "documents": data.documents,
         "status": "pending",
-        "document_verified": data.document_verified,
-        "is_fee_paid": data.is_fee_paid,
-        "guardian_email": data.guardian_email,
-        "guardian_phone": data.guardian_phone,
     }
 
     try:
         response = supabase.table('applicants').insert(applicant_data).execute()
-        return {"message": "Success", "applicant_id": response.data[0]['id']}
+        return {"message": "Application submitted successfully", "applicant_id": response.data[0]['id']}
     except Exception as e:
+        print(f"Application submit error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -290,3 +349,9 @@ async def verify_slip(file: UploadFile = File(...)):
         "reasons": reasons,
         "extracted_text": text
     }
+
+
+# Health check endpoint
+@app.get("/health")
+async def health_check():
+    return {"status": "healthy"}
