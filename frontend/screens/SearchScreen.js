@@ -1,5 +1,5 @@
 // frontend/screens/SearchScreen.js
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
     SafeAreaView, View, Text, TextInput, FlatList, TouchableOpacity,
     Image, StyleSheet, ActivityIndicator
@@ -7,6 +7,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { fetchSchools } from '../api/APIService';
+import { subscribeToSchools } from '../api/RealtimeService';
 
 const COLORS = {
     primary: '#1E88E5',
@@ -26,19 +27,27 @@ const SearchScreen = () => {
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
 
-    useEffect(() => {
-        const load = async () => {
-            try {
-                const data = await fetchSchools();
-                setSchools(data || []);
-            } catch (e) {
-                console.error(e);
-            } finally {
-                setLoading(false);
-            }
-        };
-        load();
+    const loadSchools = useCallback(async () => {
+        try {
+            const data = await fetchSchools();
+            setSchools(data || []);
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setLoading(false);
+        }
     }, []);
+
+    useEffect(() => {
+        loadSchools();
+        const unsubscribe = subscribeToSchools(() => {
+            loadSchools();
+        });
+
+        return () => {
+            unsubscribe();
+        };
+    }, [loadSchools]);
 
     const filteredSchools = useMemo(() => {
         if (!searchQuery.trim()) return schools;
@@ -109,7 +118,10 @@ const SearchScreen = () => {
                 <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
                     <Ionicons name="arrow-back" size={24} color={COLORS.textTitle} />
                 </TouchableOpacity>
-                <Text style={styles.headerTitle}>Browse Schools</Text>
+                <View>
+                    <Text style={styles.headerTitle}>Browse Schools</Text>
+                    <Text style={styles.headerSubtitle}>Find verified schools across Uganda</Text>
+                </View>
                 <View style={{ width: 40 }} />
             </View>
 
@@ -176,9 +188,10 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'space-between',
         paddingHorizontal: 16,
-        paddingVertical: 12,
+        paddingVertical: 14,
         borderBottomWidth: 1,
         borderBottomColor: COLORS.border,
+        backgroundColor: COLORS.background,
     },
     backButton: {
         width: 40,
@@ -188,19 +201,32 @@ const styles = StyleSheet.create({
     },
     headerTitle: {
         fontSize: 18,
-        fontWeight: '700',
+        fontWeight: '800',
         color: COLORS.textTitle,
+    },
+    headerSubtitle: {
+        fontSize: 12,
+        color: COLORS.textBody,
+        marginTop: 2,
+        fontWeight: '500',
     },
     searchContainer: {
         flexDirection: 'row',
         alignItems: 'center',
         backgroundColor: COLORS.surfaceAlt,
-        margin: 16,
+        marginHorizontal: 16,
+        marginTop: 16,
+        marginBottom: 8,
         paddingHorizontal: 16,
         paddingVertical: 14,
-        borderRadius: 14,
+        borderRadius: 18,
         borderWidth: 1,
         borderColor: COLORS.border,
+        shadowColor: '#1E88E5',
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.08,
+        shadowRadius: 12,
+        elevation: 2,
     },
     searchInput: {
         flex: 1,
@@ -210,7 +236,7 @@ const styles = StyleSheet.create({
     },
     resultsHeader: {
         paddingHorizontal: 16,
-        marginBottom: 8,
+        marginBottom: 12,
     },
     resultsCount: {
         fontSize: 14,
@@ -226,14 +252,23 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         backgroundColor: COLORS.background,
         paddingVertical: 16,
-        borderBottomWidth: 1,
-        borderBottomColor: COLORS.border,
+        paddingHorizontal: 14,
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: COLORS.border,
+        marginBottom: 12,
+        shadowColor: '#1E88E5',
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.06,
+        shadowRadius: 14,
+        elevation: 2,
     },
     schoolImageContainer: {
         width: 64,
         height: 64,
         borderRadius: 12,
         overflow: 'hidden',
+        backgroundColor: COLORS.primaryLight,
     },
     schoolImage: {
         width: '100%',
@@ -252,7 +287,7 @@ const styles = StyleSheet.create({
     },
     schoolName: {
         fontSize: 16,
-        fontWeight: '600',
+        fontWeight: '700',
         color: COLORS.textTitle,
         marginBottom: 4,
     },

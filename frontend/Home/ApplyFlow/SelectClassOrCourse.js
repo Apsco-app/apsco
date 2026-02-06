@@ -1,10 +1,10 @@
 // frontend/ApplyFlow/SelectClassOrCourse.js (MODIFIED to include Realtime)
 
 import React, { useState, useCallback, useEffect } from 'react';
-import { View, Text, TouchableOpacity, FlatList, ActivityIndicator, Alert, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, FlatList, ActivityIndicator, ScrollView } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import styles from './ApplyFlowStyles';
-import { checkAdmissionFee, getSchoolOptions } from '../../api/APIService'; // Assuming getSchoolOptions is an API call
+import { checkAdmissionFee, fetchSchoolClasses } from '../../api/APIService';
 import { subscribeToSchoolConfig } from '../../api/RealtimeService'; // <-- NEW IMPORT
 import { COLORS } from '../HomeStyles';
 
@@ -23,9 +23,8 @@ const SelectClassOrCourse = ({ navigation, route }) => {
   const fetchOptions = useCallback(async () => {
     setIsFetchingOptions(true);
     try {
-        // In a real application, this API call would return the current list of available classes
-        const result = await getSchoolOptions(school.id); // Assuming APIService has this function
-        setOptions(result.classes || []); // Update options based on admin setting
+        const result = await fetchSchoolClasses(school.id);
+        setOptions(result || []);
         setError(null);
     } catch (e) {
         setError("Could not load class options. Check admin settings.");
@@ -34,34 +33,6 @@ const SelectClassOrCourse = ({ navigation, route }) => {
         setIsFetchingOptions(false);
     }
   }, [school.id]);
-
-  // --- Realtime Subscription Effect ---
-  useEffect(() => {
-    fetchOptions(); // Initial fetch
-
-    // The handler for the Realtime update
-    const handleRealtimeUpdate = (payload) => {
-        // Since we don't know exactly what changed, re-fetch all dynamic data
-        console.log("Admin change detected. Re-fetching admission data...");
-        fetchOptions(); 
-        
-        // OPTIONAL: If the fee status might change independently of options, re-check the fee
-        if (selected) {
-            fetchFeeStatus(selected); 
-        }
-    };
-    
-    // Subscribe to changes for this specific school
-    const unsubscribe = subscribeToSchoolConfig(school.id, handleRealtimeUpdate);
-
-    // Clean up the subscription when the component unmounts
-    return () => {
-        unsubscribe();
-    };
-  }, [school.id, fetchOptions]); 
-  // Dependency array includes fetchOptions to ensure the latest version is used
-  // fetchOptions is stable because of useCallback
-
 
   // --- Fee Checking Logic (remains largely the same) ---
   const fetchFeeStatus = useCallback(async (className) => {
@@ -79,13 +50,40 @@ const SelectClassOrCourse = ({ navigation, route }) => {
         setIsCheckingFee(false);
     }
   }, [school.id]);
+
+  // --- Realtime Subscription Effect ---
+  useEffect(() => {
+    fetchOptions(); // Initial fetch
+
+    // The handler for the Realtime update
+    const handleRealtimeUpdate = (payload) => {
+        // Since we don't know exactly what changed, re-fetch all dynamic data
+        console.log("Admin change detected. Re-fetching admission data...");
+        fetchOptions(); 
+        
+        // OPTIONAL: If the fee status might change independently of options, re-check the fee
+        if (selected) {
+            fetchFeeStatus(selected.name);
+        }
+    };
     
+    // Subscribe to changes for this specific school
+    const unsubscribe = subscribeToSchoolConfig(school.id, handleRealtimeUpdate);
+
+    // Clean up the subscription when the component unmounts
+    return () => {
+        unsubscribe();
+    };
+  }, [school.id, fetchOptions, selected, fetchFeeStatus]); 
+  // Dependency array includes fetchOptions to ensure the latest version is used
+  // fetchOptions is stable because of useCallback
+
   // ... (rest of the component logic: handleClassSelect, handleNextStep, RenderFeeIndicator)
     
   const handleClassSelect = (item) => {
     setSelected(item);
     setFeeStatus(null); 
-    fetchFeeStatus(item);
+    fetchFeeStatus(item.name);
   };
 
   const handleNextStep = () => {
@@ -149,19 +147,19 @@ const SelectClassOrCourse = ({ navigation, route }) => {
           <Text style={styles.label}>Available Options</Text>
           <FlatList
             data={options}
-            keyExtractor={(item) => item}
+            keyExtractor={(item) => item.id}
             scrollEnabled={false} 
             renderItem={({ item }) => (
               <TouchableOpacity 
                 style={[
                   styles.classCard, 
-                  selected === item && styles.classCardSelected
+                  selected?.id === item.id && styles.classCardSelected
                 ]}
                 onPress={() => handleClassSelect(item)}
                 activeOpacity={0.8}
               >
-                <Text style={{ color: COLORS.textDark, fontWeight: '600' }}>{item}</Text>
-                {selected === item && (isCheckingFee
+                <Text style={{ color: COLORS.textDark, fontWeight: '600' }}>{item.name}</Text>
+                {selected?.id === item.id && (isCheckingFee
                     ? <ActivityIndicator size="small" color={COLORS.primary} />
                     : <Ionicons name="checkmark-circle" size={20} color={COLORS.primary} />
                 )}

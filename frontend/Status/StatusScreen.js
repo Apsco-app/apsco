@@ -19,6 +19,8 @@ import Header from '../Header';
 import { useApp } from '../context/AppContext';
 import { translations } from '../constants/Translations'; 
 import { supabase } from '../src/config/supabase';
+import { fetchUserApplications } from '../api/APIService';
+import { subscribeToUserApplications } from '../api/RealtimeService';
 
 const { width } = Dimensions.get('window');
 
@@ -35,28 +37,41 @@ const StatusScreen = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [applications, setApplications] = useState([]);
-  const [activeTab, setActiveTab] = useState('applications');
   
   const fadeAnim = useState(new Animated.Value(0))[0];
 
   useEffect(() => {
-    fetchRealtimeData();
+    let unsubscribe = null;
+
+    const initialize = async () => {
+      await fetchRealtimeData();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        unsubscribe = subscribeToUserApplications(user.id, async () => {
+          await fetchRealtimeData();
+        });
+      }
+    };
+
+    initialize();
+
+    return () => {
+      if (unsubscribe) {
+        unsubscribe();
+      }
+    };
   }, []);
 
   const fetchRealtimeData = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data, error } = await supabase
-        .from('applications')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
-
-      if (!error) {
-        setApplications(data || []);
+      if (!user) {
+        setApplications([]);
+        return;
       }
+
+      const data = await fetchUserApplications(user.id);
+      setApplications(data || []);
     } catch (err) {
       console.error("Error loading StatusScreen data:", err);
     } finally {
@@ -79,6 +94,7 @@ const StatusScreen = () => {
   };
 
   const formatDate = (dateString) => {
+    if (!dateString) return 'Pending';
     const date = new Date(dateString);
     const today = new Date();
     if (date.toDateString() === today.toDateString()) return 'Today';
@@ -123,10 +139,10 @@ const StatusScreen = () => {
             </View>
             <View style={styles.activityContent}>
               <Text style={styles.activityTitle}>Application {item.status}</Text>
-              <Text style={styles.activitySubtitle}>{item.school_name}</Text>
+              <Text style={styles.activitySubtitle}>{item.schools?.name || item.school_name}</Text>
             </View>
             <View style={styles.activityRight}>
-              <Text style={styles.activityDate}>{formatDate(item.created_at)}</Text>
+              <Text style={styles.activityDate}>{formatDate(item.application_date || item.created_at)}</Text>
               <View style={[styles.activityStatusBadge, { backgroundColor: item.status === 'accepted' ? COLORS.success : COLORS.warning }]}>
                 <Text style={styles.activityStatusText}>{item.status === 'accepted' ? '✓' : '⏳'}</Text>
               </View>
@@ -152,7 +168,7 @@ const StatusScreen = () => {
           <SummaryHeader />
           <RecentActivity />
           {/* Use the live applications state */}
-          <ApplicationsStatus externalApplications={applications} />
+          <ApplicationsStatus applications={applications} isLoading={isLoading} />
         </Animated.View>
       </ScrollView>
     </View>

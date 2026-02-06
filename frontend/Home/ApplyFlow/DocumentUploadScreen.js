@@ -197,7 +197,7 @@ const DocumentUpload = ({ navigation, route }) => {
       <ScrollView contentContainerStyle={{ paddingBottom: 20 }}>
         <Text style={styles.header}>Application Details</Text>
         <Text style={styles.subHeader}>
-          {school.name} - Applying for {selectedClass}
+          {school.name} - Applying for {selectedClass?.name || 'Selected Class'}
         </Text>
 
         <View style={styles.content}>
@@ -236,7 +236,13 @@ const DocumentUpload = ({ navigation, route }) => {
           />
 
           {/* Fee Payment Section */}
-          <RenderPaymentStatus />
+          <RenderPaymentStatus
+            feeRequired={feeRequired}
+            feeCurrency={feeCurrency}
+            feeAmount={feeAmount}
+            paymentMade={paymentMade}
+            handlePayment={handlePayment}
+          />
           
         </View>
       </ScrollView>

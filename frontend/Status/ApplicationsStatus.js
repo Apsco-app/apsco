@@ -9,90 +9,17 @@ import {
   ScrollView,
   TouchableOpacity,
   Animated,
-  Alert,
 } from 'react-native';
 import StatusModal from './StatusModal';
 import { styles, COLORS } from './StatusStyles';
-import { supabase } from '../src/config/supabase'; // Adjust path if necessary
-import { subscribeToUserApplications } from '../api/RealtimeService';
-
-const ApplicationsStatus = () => {
-  const [applications, setApplications] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+const ApplicationsStatus = ({ applications = [], isLoading = false }) => {
   const [selectedApplication, setSelectedApplication] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const fadeAnim = useState(new Animated.Value(0))[0];
 
   useEffect(() => {
-    setupSync();
-  }, []);
-
-  /**
-   * Initial Data Load & Realtime Subscription Setup
-   */
-  const setupSync = async () => {
-    try {
-      setIsLoading(true);
-
-      // 1. Get Current User Session
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        setIsLoading(false);
-        return;
-      }
-
-      // 2. Initial Fetch from Database
-      await loadApplications(user.id);
-
-      // 3. Subscribe to Realtime Updates from Admin Web App
-      const unsubscribe = subscribeToUserApplications(user.id, (payload) => {
-        handleRealtimeUpdate(payload);
-      });
-
-      return () => unsubscribe();
-    } catch (error) {
-      console.error("Sync Error:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const loadApplications = async (userId) => {
-    const { data, error } = await supabase
-      .from('applications')
-      .select('*')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      Alert.alert("Sync Error", "Could not fetch your applications.");
-    } else {
-      setApplications(data || []);
-      Animated.timing(fadeAnim, { toValue: 1, duration: 500, useNativeDriver: true }).start();
-    }
-  };
-
-  /**
-   * Handles incoming changes from the apsco-admin web app
-   */
-  const handleRealtimeUpdate = (payload) => {
-    const updatedApp = payload.new;
-    
-    setApplications(currentApps => {
-      const exists = currentApps.find(a => a.id === updatedApp.id);
-      if (exists) {
-        // Notify user if status changed
-        if (exists.status !== updatedApp.status) {
-          Alert.alert(
-            "Application Update", 
-            `Your application to ${updatedApp.school_name} is now ${updatedApp.status.toUpperCase()}.`
-          );
-        }
-        return currentApps.map(app => app.id === updatedApp.id ? updatedApp : app);
-      }
-      return [updatedApp, ...currentApps];
-    });
-  };
+    Animated.timing(fadeAnim, { toValue: 1, duration: 500, useNativeDriver: true }).start();
+  }, [applications]);
 
   const handleApplicationPress = (application) => {
     setSelectedApplication(application);
@@ -152,11 +79,11 @@ const ApplicationsStatus = () => {
         <TouchableOpacity activeOpacity={0.7} onPress={() => handleApplicationPress(application)}>
           <View style={styles.applicationCardHeader}>
             <View style={styles.applicationLogoContainer}>
-              <Text style={styles.applicationLogoPlaceholder}>{application.school_name?.charAt(0)}</Text>
+              <Text style={styles.applicationLogoPlaceholder}>{application.schools?.name?.charAt(0) || application.school_name?.charAt(0)}</Text>
             </View>
             <View style={styles.applicationHeaderContent}>
-              <Text style={styles.applicationSchoolName}>{application.school_name}</Text>
-              <Text style={styles.applicationClass}>{application.class_applied}</Text>
+              <Text style={styles.applicationSchoolName}>{application.schools?.name || application.school_name}</Text>
+              <Text style={styles.applicationClass}>{application.classes?.name || application.class_applied}</Text>
             </View>
             <View style={[styles.applicationStatusBadge, { backgroundColor: getStatusColor(application.status) + '20' }]}>
               <Text style={[styles.applicationStatusIcon, { color: getStatusColor(application.status) }]}>
@@ -169,11 +96,11 @@ const ApplicationsStatus = () => {
             <View style={styles.applicationInfoRow}>
               <View style={styles.applicationInfoItem}>
                 <Text style={styles.applicationInfoLabel}>Student</Text>
-                <Text style={styles.applicationInfoValue}>{application.student_name}</Text>
+                <Text style={styles.applicationInfoValue}>{application.full_name || application.student_name}</Text>
               </View>
               <View style={styles.applicationInfoItem}>
                 <Text style={styles.applicationInfoLabel}>Applied</Text>
-                <Text style={styles.applicationInfoValue}>{formatDate(application.created_at)}</Text>
+                <Text style={styles.applicationInfoValue}>{formatDate(application.application_date || application.created_at)}</Text>
               </View>
             </View>
           </View>

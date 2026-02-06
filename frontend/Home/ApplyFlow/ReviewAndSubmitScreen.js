@@ -6,7 +6,8 @@ import { useRoute } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import styles from './ApplyFlowStyles';
 import { COLORS } from '../HomeStyles'; 
-import { submitApplication } from '../../api/APIService'; // Import API call function
+import { submitApplication } from '../../api/APIService';
+import { supabase } from '../../src/config/supabase';
 
 const ReviewAndSubmitScreen = ({ navigation }) => {
   const route = useRoute();
@@ -35,16 +36,17 @@ const ReviewAndSubmitScreen = ({ navigation }) => {
   const finalDocStatus = documentVerified ? 'Verified' : 'Pending Upload/Verification';
   const paymentText = paymentCompleted ? 'PAID' : 'PENDING';
   
-  // Final Application Payload structure for FastAPI (Matching your backend logic)
+  // Application payload mapped to the Supabase applicants table
   const applicationPayload = {
     school_id: school?.id,
-    applicant_name: name,
-    target_grade: selectedClass,
-    guardian_email: guardianEmail,
-    guardian_phone: guardianPhone,
-    fee_paid: paymentCompleted,
-    document_verified: documentVerified,
-    // Note: The FastAPI backend will handle inserting the created_at/status defaults
+    class_id: selectedClass?.id,
+    full_name: name,
+    student_email: guardianEmail,
+    phone: guardianPhone,
+    documents: {
+      verified: documentVerified,
+      fee_paid: paymentCompleted,
+    },
   };
   
   // --- Submission Handler ---
@@ -52,8 +54,14 @@ const ReviewAndSubmitScreen = ({ navigation }) => {
     setIsLoading(true);
 
     try {
-      // Call the FastAPI endpoint /api/v1/applications/submit
-      const result = await submitApplication(applicationPayload);
+      // Insert directly into Supabase applicants table
+      const { data: { user } } = await supabase.auth.getUser();
+      const payloadWithUser = {
+        ...applicationPayload,
+        applicant_user_id: user?.id || null,
+      };
+
+      const result = await submitApplication(payloadWithUser);
       
       Alert.alert(
         "Application Submitted!",
@@ -98,7 +106,7 @@ const ReviewAndSubmitScreen = ({ navigation }) => {
           
           <Text style={localStyles.cardHeader}>Target School & Class</Text>
           <RenderSummaryRow label="School" value={school?.name || 'N/A'} />
-          <RenderSummaryRow label="Class/Course" value={selectedClass || 'N/A'} />
+          <RenderSummaryRow label="Class/Course" value={selectedClass?.name || 'N/A'} />
           
           <View style={localStyles.separator} />
           
