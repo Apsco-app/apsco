@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   SafeAreaView, ScrollView, View, Text, TouchableOpacity,
   FlatList, Image, TouchableWithoutFeedback, ActivityIndicator, RefreshControl
@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 
 import { fetchSchools } from '../api/APIService';
+import { subscribeToSchools } from '../api/RealtimeService';
 import styles, { COLORS } from './HomeStyles';
 import Header from '../Header';
 
@@ -18,7 +19,7 @@ const HomeScreen = () => {
   const [refreshing, setRefreshing] = useState(false);
 
   // --- 1. REAL-TIME DATA FETCHING ---
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       if (!refreshing) setLoading(true);
       const data = await fetchSchools();
@@ -29,11 +30,18 @@ const HomeScreen = () => {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [refreshing]);
 
   useEffect(() => {
     loadData();
-  }, []);
+    const unsubscribe = subscribeToSchools(() => {
+      loadData();
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, [loadData]);
 
   const onRefresh = () => {
     setRefreshing(true);
